@@ -53,9 +53,11 @@ python -m app.main
 
 当前也可以运行线索样例文本统计脚本，用于读取脱敏样例文本并输出字符数、行数、样例数量、命中关键词、是否建议转专业人员承接和非空行数。
 
-    python -m app.lead_text_stats
-    python -m app.lead_text_stats data/samples/sample-lead-message.txt
-    python -m app.lead_text_stats data/samples/empty-lead-message.txt
+```bash
+python -m app.lead_text_stats
+python -m app.lead_text_stats data/samples/sample-lead-message.txt
+python -m app.lead_text_stats data/samples/empty-lead-message.txt
+```
 
 如果传入不存在的文件路径，脚本会输出错误日志并退出，不会直接打印 Python traceback。
 
