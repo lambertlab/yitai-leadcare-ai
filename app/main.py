@@ -1,6 +1,10 @@
-print('''
-项目名：Yitai LeadCare AI
-中文名：乙太医学 C端线索承接与复盘助手
-当前阶段：Day 2 最小工程底座
-后续目标：线索信息提取、合规话术建议、专家介入判断、内容复盘分析
-''')
+from fastapi import FastAPI
+
+# 创建一个 Web 应用对象
+app = FastAPI()
+
+# 声明一个 GET 接口，路径是 /health
+@app.get("/health")
+def health_check():
+    # “"status": "ok"” 是一个 dict，用{}包装起来后，FastAPI 会自动将其转成 JSON 响应
+    return {"status": "ok"}
