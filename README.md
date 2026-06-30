@@ -4,7 +4,7 @@
 
 ## 项目定位
 
-本项目来自乙太医学 C端获客验证场景，当前处于 Day 2 最小工程底座阶段。
+本项目来自乙太医学 C端获客验证场景，当前处于 FastAPI 最小后端服务阶段。
 
 它不是医疗诊断系统，也不替代医生或专家做专业判断。当前项目定位是：围绕小红书内容触达、私信/企微承接、线索记录和阶段复盘，探索一个轻量的 AI 辅助工具。
 
@@ -29,11 +29,10 @@
 
 ## 当前阶段
 
-当前只是 Day 2 最小工程底座，已建立基础项目结构和最小运行入口。
+当前已建立基础项目结构、命令行文本统计脚本和 FastAPI 最小后端服务。
 
 当前不包含：
 
-- FastAPI 接口
 - RAG 知识库
 - Agent 工作流
 - 大模型 API 调用
@@ -42,14 +41,48 @@
 
 ## 当前能运行什么
 
-当前可以运行一个最小 Python 入口，用于确认项目环境和目录结构正常。
+先激活虚拟环境，并安装依赖：
 
 ```bash
 source .venv/bin/activate
-python -m app.main
+pip install -r requirements.txt
 ```
 
-预期输出包括项目名称、中文名称、当前阶段和后续目标。
+当前可以启动 FastAPI 服务：
+
+```bash
+python -m uvicorn app.main:app --reload
+```
+
+启动后可以访问：
+
+```text
+http://127.0.0.1:8000/health
+http://127.0.0.1:8000/docs
+```
+
+当前已有接口：
+
+```text
+GET  /health
+POST /lead-text/stats
+```
+
+`GET /health` 用于确认服务是否正常，预期返回：
+
+```json
+{"status": "ok"}
+```
+
+`POST /lead-text/stats` 用于统计线索文本。请求示例：
+
+```json
+{
+  "text": "最近总是脖子酸，偶尔手麻，想了解一下。"
+}
+```
+
+响应会包含字符数、行数、样例数量、命中关键词、是否建议转专业人员承接和非空行数。空字符串和纯空格会被视为无效输入，由请求模型校验拦截。
 
 当前也可以运行线索样例文本统计脚本，用于读取脱敏样例文本并输出字符数、行数、样例数量、命中关键词、是否建议转专业人员承接和非空行数。
 
@@ -59,18 +92,23 @@ python -m app.lead_text_stats data/samples/sample-lead-message.txt
 python -m app.lead_text_stats data/samples/empty-lead-message.txt
 ```
 
-如果传入不存在的文件路径，脚本会输出错误日志并退出，不会直接打印 Python traceback。
+如果命令行脚本传入不存在的文件路径，脚本会输出错误日志并退出，不会直接打印 Python traceback。
 
 ## 目录结构
 
 ```text
-app/                 应用代码
-docs/                学习决策和业务背景文档
-data/samples/        脱敏样例数据
-tests/               测试代码
-requirements.txt     Python 依赖记录
-.env.example         环境变量示例
+app/main.py                       FastAPI 应用入口和当前 API
+app/services/lead_text_service.py 线索文本统计逻辑
+app/core/config.py                样例路径和关键词配置
+app/core/logging_config.py        日志配置
+data/samples/                     脱敏样例数据
+docs/                             学习决策和业务背景文档
+tests/                            测试代码
+requirements.txt                  Python 依赖记录
+.env.example                      环境变量示例
 ```
+
+当前接口数量很少，暂不拆分 `app/api/` 目录。后续当接口数量增加，或出现多类业务路由时，再考虑把路由拆到独立模块。
 
 ## 后续目标
 
