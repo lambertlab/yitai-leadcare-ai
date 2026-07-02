@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, File, UploadFile
 from pydantic import BaseModel, field_validator
 from app.core.config import KEYWORDS, PROFESSIONAL_KEYWORDS
 from app.services.lead_text_service import (
@@ -53,4 +53,14 @@ def lead_text_stats(request: LeadTextStatsRequest):
         "matched_keywords": matched_keywords,
         "need_professional_follow_up": need_follow_up,
         "non_empty_line_count": non_empty_line_count,
+    }
+
+@app.post("/debug/upload-info")
+async def upload_info(file: UploadFile = File(...)):
+    content = await file.read()
+
+    return {
+        "filename": file.filename,
+        "content_type": file.content_type,
+        "size": len(content),
     }
