@@ -39,7 +39,28 @@ def health_check():
 @app.post("/lead-text/stats", response_model=LeadTextStatsResponse)
 def lead_text_stats(request: LeadTextStatsRequest):
     text = request.text
+    result = build_lead_text_stats(text)
+    return result
 
+@app.post("/debug/upload-info")
+async def upload_info(file: UploadFile = File(...)):
+    content = await file.read()
+
+    return {
+        "filename": file.filename,
+        "content_type": file.content_type,
+        "size": len(content),
+    }
+
+@app.post("/lead-text/stats/file", response_model=LeadTextStatsResponse)
+async def lead_text_stats_from_file(file: UploadFile = File(...)):
+    content = await file.read()
+    text = content.decode("utf-8")
+    result = build_lead_text_stats(text)
+    return result
+
+# 组装返回结果
+def build_lead_text_stats(text: str):
     char_count, line_count = get_text_stats(text)
     case_count = get_case_stats(text)
     matched_keywords = find_keywords(text, KEYWORDS)
@@ -53,14 +74,4 @@ def lead_text_stats(request: LeadTextStatsRequest):
         "matched_keywords": matched_keywords,
         "need_professional_follow_up": need_follow_up,
         "non_empty_line_count": non_empty_line_count,
-    }
-
-@app.post("/debug/upload-info")
-async def upload_info(file: UploadFile = File(...)):
-    content = await file.read()
-
-    return {
-        "filename": file.filename,
-        "content_type": file.content_type,
-        "size": len(content),
     }
