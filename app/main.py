@@ -1,4 +1,5 @@
-from fastapi import FastAPI, File, UploadFile
+from pathlib import Path
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from pydantic import BaseModel, field_validator
 from app.core.config import KEYWORDS, PROFESSIONAL_KEYWORDS
 from app.services.lead_text_service import (
@@ -54,10 +55,34 @@ async def upload_info(file: UploadFile = File(...)):
 
 @app.post("/lead-text/stats/file", response_model=LeadTextStatsResponse)
 async def lead_text_stats_from_file(file: UploadFile = File(...)):
+    validate_text_file(file)
+
     content = await file.read()
-    text = content.decode("utf-8")
+    text = decode_text_content(content)
+    validate_text_not_blank(text)
+
     result = build_lead_text_stats(text)
     return result
+
+# 校验文件是否文本文件
+def validate_text_file(file: UploadFile):
+    suffix = Path(file.filename or "").suffix.lower()
+    if suffix != ".txt":
+        raise HTTPException(status_code=400, detail="当前仅支持 .txt 文本文件")
+
+# 文本多编码解析
+def decode_text_content(content: bytes):
+    for encoding in ("utf-8", "gbk"):
+        try:
+            return content.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise HTTPException(status_code=400, detail="文件编码不支持，请使用 UTF-8 或 GBK 编码的文本文件")
+
+# 验证上传文件的内容不为空
+def validate_text_not_blank(text: str):
+    if not text.strip():
+        raise HTTPException(status_code=400, detail="上传文件内容不能为空")
 
 # 组装返回结果
 def build_lead_text_stats(text: str):
