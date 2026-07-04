@@ -66,6 +66,7 @@ http://127.0.0.1:8000/docs
 ```text
 GET  /health
 POST /lead-text/stats
+POST /lead-text/stats/file
 ```
 
 `GET /health` 用于确认服务是否正常，预期返回：
@@ -83,6 +84,31 @@ POST /lead-text/stats
 ```
 
 响应会包含字符数、行数、样例数量、命中关键词、是否建议转专业人员承接和非空行数。空字符串和纯空格会被视为无效输入，由请求模型校验拦截。
+
+`POST /lead-text/stats/file` 用于上传线索文本文件并返回统计结果。当前第一版只支持 `.txt` 文件，且不会保存上传文件。
+
+可以在 Swagger 中测试：
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+找到 `POST /lead-text/stats/file`，点击 `Try it out`，选择本地 `.txt` 文件后执行。可以使用项目内已有样例：
+
+```text
+data/samples/sample-lead-message.txt
+data/samples/sample-lead-note-gbk.txt
+```
+
+接口会读取上传文件内容，并复用线索文本统计逻辑返回字符数、行数、样例数量、命中关键词、是否建议转专业人员承接和非空行数。
+
+当前文件上传接口的边界：
+
+- 支持 UTF-8 和 GBK 编码的 `.txt` 文件
+- 空文件或纯空白文本会返回错误
+- `.md`、`.pdf` 等非 `.txt` 后缀文件会返回错误
+- 上传文件只用于本次统计，不会长期保存
+- 当前不解析 PDF、Word、Excel、CSV，也不做 RAG 或大模型分析
 
 当前也可以运行线索样例文本统计脚本，用于读取脱敏样例文本并输出字符数、行数、样例数量、命中关键词、是否建议转专业人员承接和非空行数。
 
