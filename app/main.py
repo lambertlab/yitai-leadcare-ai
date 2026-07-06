@@ -1,4 +1,6 @@
+from datetime import datetime
 from pathlib import Path
+
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from pydantic import BaseModel, field_validator
 from app.core.config import KEYWORDS, PROFESSIONAL_KEYWORDS
@@ -9,6 +11,8 @@ from app.services.lead_text_service import (
     get_non_empty_line_count,
     find_keywords,
 )
+from app.core.database import SessionLocal
+from app.models.lead_record import LeadRecord
 
 # 创建一个 Web 应用对象
 app = FastAPI()
@@ -30,6 +34,50 @@ class LeadTextStatsResponse(BaseModel):
     matched_keywords: list[str]
     need_professional_follow_up: bool
     non_empty_line_count: int
+
+class LeadRecordCreateRequest(BaseModel):
+    source_platform: str
+    source_note: str
+    raw_text: str
+    symptom_keywords: list[str]
+    current_stage: str
+    remark: str | None = None
+
+    # 验证传入的参数不为空
+    @field_validator("source_platform", "source_note", "raw_text", "current_stage")
+    @classmethod
+    def required_text_must_not_be_blank(cls, value):
+        if not value.strip():
+            raise ValueError("必填文本字段不能为空")
+        return value
+
+    # 验证症状关键词列表不为空
+    @field_validator("symptom_keywords")
+    @classmethod
+    def symptom_keywords_must_not_be_empty(cls, value):
+        if not value:
+            raise ValueError("症状关键词不能为空")
+
+        for keyword in value:
+            if not keyword.strip():
+                raise ValueError("症状关键词不能包含空字符串")
+
+        return [keyword.strip() for keyword in value]
+
+
+class LeadRecordCreateResponse(BaseModel):
+    id: int
+    source_platform: str
+    source_note: str
+    symptom_keywords: list[str]
+    matched_keywords: list[str]
+    current_stage: str
+    need_professional_follow_up: bool
+    char_count: int
+    line_count: int
+    non_empty_line_count: int
+    created_at: datetime
+
 
 # 声明一个 GET 接口，路径是 /health
 @app.get("/health")
@@ -63,6 +111,53 @@ async def lead_text_stats_from_file(file: UploadFile = File(...)):
 
     result = build_lead_text_stats(text)
     return result
+
+@app.post("/lead-records", response_model=LeadRecordCreateResponse)
+def create_lead_record(request: LeadRecordCreateRequest):
+    stats = build_lead_text_stats(request.raw_text)
+
+    record = LeadRecord(
+        source_platform=request.source_platform,
+        source_note=request.source_note,
+        raw_text=request.raw_text,
+        symptom_keywords=request.symptom_keywords,
+        matched_keywords=stats["matched_keywords"],
+        current_stage=request.current_stage,
+        need_professional_follow_up=stats["need_professional_follow_up"],
+        remark=request.remark,
+        char_count=stats["char_count"],
+        line_count=stats["line_count"],
+        non_empty_line_count=stats["non_empty_line_count"],
+    )
+
+    # 创建一个数据库会话
+    db = SessionLocal()
+    try:
+        # 将Python对象加入待保存队列
+        db.add(record)
+        # 提交保存到数据库
+        db.commit()
+        # 刷洗record即可读到提交到数据库后的生成的字段，如id、created_at等
+        db.refresh(record)
+
+        return {
+            "id": record.id,
+            "source_platform": record.source_platform,
+            "source_note": record.source_note,
+            "symptom_keywords": record.symptom_keywords,
+            "matched_keywords": record.matched_keywords,
+            "current_stage": record.current_stage,
+            "need_professional_follow_up": record.need_professional_follow_up,
+            "char_count": record.char_count,
+            "line_count": record.line_count,
+            "non_empty_line_count": record.non_empty_line_count,
+            "created_at": record.created_at,
+        }
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
 
 # 校验文件是否文本文件
 def validate_text_file(file: UploadFile):
