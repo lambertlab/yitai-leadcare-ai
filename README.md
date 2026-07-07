@@ -29,7 +29,7 @@
 
 ## 当前阶段
 
-当前已建立基础项目结构、命令行文本统计脚本和 FastAPI 最小后端服务。
+当前已建立基础项目结构、命令行文本统计脚本、FastAPI 后端服务和 PostgreSQL 线索记录表。
 
 当前不包含：
 
@@ -46,6 +46,30 @@
 ```bash
 source .venv/bin/activate
 pip install -r requirements.txt
+```
+
+当前使用本地 Docker 容器运行 PostgreSQL。启动数据库容器：
+
+```bash
+docker start yitai-postgres
+```
+
+如果是第一次初始化本地数据库，先创建表：
+
+```bash
+python -m app.db.init_db
+```
+
+当前数据库连接示例见 `.env.example`：
+
+```text
+DATABASE_URL=postgresql+psycopg://yitai:yitai_dev@localhost:5432/yitai_leadcare
+```
+
+可以用下面命令确认数据库中已有线索数量：
+
+```bash
+docker exec yitai-postgres psql -U yitai -d yitai_leadcare -c "select count(*) from lead_records;"
 ```
 
 当前可以启动 FastAPI 服务：
@@ -67,6 +91,9 @@ http://127.0.0.1:8000/docs
 GET  /health
 POST /lead-text/stats
 POST /lead-text/stats/file
+POST /lead-records
+GET  /lead-records
+GET  /lead-records/summary
 ```
 
 `GET /health` 用于确认服务是否正常，预期返回：
@@ -110,6 +137,38 @@ data/samples/sample-lead-note-gbk.txt
 - 上传文件只用于本次统计，不会长期保存
 - 当前不解析 PDF、Word、Excel、CSV，也不做 RAG 或大模型分析
 
+`POST /lead-records` 用于创建线索记录，并保存到 PostgreSQL。请求示例：
+
+```json
+{
+  "source_platform": "小红书",
+  "source_note": "久坐后脖子酸的科普笔记",
+  "raw_text": "用户说最近久坐后脖子酸，偶尔头晕，想了解是否需要进一步咨询。",
+  "symptom_keywords": ["脖子酸", "头晕", "久坐"],
+  "current_stage": "小红书私信中",
+  "remark": "测试创建线索记录"
+}
+```
+
+接口会复用文本统计逻辑，自动保存命中关键词、是否建议专业人员跟进、字符数、行数和非空行数。
+
+`GET /lead-records` 用于查询已保存的线索记录。可以通过查询参数筛选是否建议专业人员跟进：
+
+```text
+GET /lead-records
+GET /lead-records?need_professional_follow_up=true
+GET /lead-records?need_professional_follow_up=false
+```
+
+`GET /lead-records/summary` 用于返回最小复盘统计：
+
+```json
+{
+  "total_count": 1,
+  "need_professional_follow_up_count": 1
+}
+```
+
 当前也可以运行线索样例文本统计脚本，用于读取脱敏样例文本并输出字符数、行数、样例数量、命中关键词、是否建议转专业人员承接和非空行数。
 
 ```bash
@@ -126,7 +185,10 @@ python -m app.lead_text_stats data/samples/empty-lead-message.txt
 app/main.py                       FastAPI 应用入口和当前 API
 app/services/lead_text_service.py 线索文本统计逻辑
 app/core/config.py                样例路径和关键词配置
+app/core/database.py              数据库连接配置
 app/core/logging_config.py        日志配置
+app/models/lead_record.py         线索记录数据模型
+app/db/init_db.py                 数据库建表初始化脚本
 data/samples/                     脱敏样例数据
 docs/                             学习决策和业务背景文档
 tests/                            测试代码
