@@ -1,9 +1,13 @@
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, field_validator
+from sqlalchemy import func, select
+
 from app.core.config import KEYWORDS, PROFESSIONAL_KEYWORDS
+from app.core.database import SessionLocal
+from app.models.lead_record import LeadRecord
 from app.services.lead_text_service import (
     get_text_stats,
     get_case_stats,
@@ -11,8 +15,6 @@ from app.services.lead_text_service import (
     get_non_empty_line_count,
     find_keywords,
 )
-from app.core.database import SessionLocal
-from app.models.lead_record import LeadRecord
 
 # 创建一个 Web 应用对象
 app = FastAPI()
@@ -64,7 +66,6 @@ class LeadRecordCreateRequest(BaseModel):
 
         return [keyword.strip() for keyword in value]
 
-
 class LeadRecordCreateResponse(BaseModel):
     id: int
     source_platform: str
@@ -77,6 +78,23 @@ class LeadRecordCreateResponse(BaseModel):
     line_count: int
     non_empty_line_count: int
     created_at: datetime
+
+class LeadRecordListItem(BaseModel):
+    id: int
+    source_platform: str
+    source_note: str
+    symptom_keywords: list[str]
+    matched_keywords: list[str]
+    current_stage: str
+    need_professional_follow_up: bool
+    char_count: int
+    line_count: int
+    non_empty_line_count: int
+    created_at: datetime
+
+class LeadRecordSummaryResponse(BaseModel):
+    total_count: int
+    need_professional_follow_up_count: int
 
 
 # 声明一个 GET 接口，路径是 /health
@@ -137,7 +155,7 @@ def create_lead_record(request: LeadRecordCreateRequest):
         db.add(record)
         # 提交保存到数据库
         db.commit()
-        # 刷洗record即可读到提交到数据库后的生成的字段，如id、created_at等
+        # 刷新record即可读到提交到数据库后的生成的字段，如id、created_at等
         db.refresh(record)
 
         return {
@@ -156,6 +174,59 @@ def create_lead_record(request: LeadRecordCreateRequest):
     except Exception:
         db.rollback()
         raise
+    finally:
+        db.close()
+
+@app.get("/lead-records", response_model=list[LeadRecordListItem])
+def list_lead_records(
+    need_follow_up: bool | None = Query(default=None, alias="need_professional_follow_up"),
+):
+    db = SessionLocal()
+    try:
+        stmt = select(LeadRecord).order_by(LeadRecord.id.desc())
+
+        if need_follow_up is not None:
+            stmt = stmt.where(LeadRecord.need_professional_follow_up.is_(need_follow_up))
+
+        records = db.execute(stmt).scalars().all()
+
+        return [
+            {
+                "id": record.id,
+                "source_platform": record.source_platform,
+                "source_note": record.source_note,
+                "symptom_keywords": record.symptom_keywords,
+                "matched_keywords": record.matched_keywords,
+                "current_stage": record.current_stage,
+                "need_professional_follow_up": record.need_professional_follow_up,
+                "char_count": record.char_count,
+                "line_count": record.line_count,
+                "non_empty_line_count": record.non_empty_line_count,
+                "created_at": record.created_at,
+            }
+            for record in records
+        ]
+    finally:
+        db.close()
+
+@app.get("/lead-records/summary", response_model=LeadRecordSummaryResponse)
+def summarize_lead_records():
+    db = SessionLocal()
+    try:
+        total_count = db.execute(
+            select(func.count()).select_from(LeadRecord)
+        ).scalar_one()
+
+        need_follow_up_count = db.execute(
+            select(func.count())
+            .select_from(LeadRecord)
+            .where(LeadRecord.need_professional_follow_up.is_(True))
+        ).scalar_one()
+
+        return {
+            "total_count": total_count,
+            "need_professional_follow_up_count": need_follow_up_count,
+        }
     finally:
         db.close()
 
