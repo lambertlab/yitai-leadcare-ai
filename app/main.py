@@ -2,12 +2,14 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from openai import OpenAIError
 from pydantic import BaseModel, field_validator
 from sqlalchemy import func, select
 
 from app.core.config import KEYWORDS, PROFESSIONAL_KEYWORDS
 from app.core.database import SessionLocal
 from app.models.lead_record import LeadRecord
+from app.services.lead_ai_draft_service import LeadAiDraft, generate_lead_ai_draft
 from app.services.lead_text_service import (
     get_text_stats,
     get_case_stats,
@@ -95,6 +97,18 @@ class LeadRecordListItem(BaseModel):
 class LeadRecordSummaryResponse(BaseModel):
     total_count: int
     need_professional_follow_up_count: int
+
+class LeadAiDraftRequest(BaseModel):
+    text: str
+    source_platform: str | None = None
+    source_note: str | None = None
+
+    @field_validator("text")
+    @classmethod
+    def text_must_not_be_blank(cls, value):
+        if not value.strip():
+            raise ValueError("text 不能为空")
+        return value
 
 
 # 声明一个 GET 接口，路径是 /health
@@ -229,6 +243,17 @@ def summarize_lead_records():
         }
     finally:
         db.close()
+
+@app.post("/lead-records/ai-draft", response_model=LeadAiDraft)
+def create_lead_ai_draft(request: LeadAiDraftRequest):
+    try:
+        return generate_lead_ai_draft(request.text)
+    except OpenAIError as e:
+        raise HTTPException(status_code=502, detail="调用大模型服务失败") from e
+    except RuntimeError as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
+    except ValueError as e:
+        raise HTTPException(status_code=502, detail=f"AI 草稿格式不符合预期: {e}") from e
 
 # 校验文件是否文本文件
 def validate_text_file(file: UploadFile):
