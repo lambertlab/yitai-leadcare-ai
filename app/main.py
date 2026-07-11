@@ -100,14 +100,14 @@ class LeadRecordSummaryResponse(BaseModel):
 
 class LeadAiDraftRequest(BaseModel):
     text: str
-    source_platform: str | None = None
-    source_note: str | None = None
+    source_platform: str
+    source_note: str
 
-    @field_validator("text")
+    @field_validator("text", "source_platform", "source_note")
     @classmethod
     def text_must_not_be_blank(cls, value):
         if not value.strip():
-            raise ValueError("text 不能为空")
+            raise ValueError("必填文本字段不能为空")
         return value
 
 
@@ -247,7 +247,11 @@ def summarize_lead_records():
 @app.post("/lead-records/ai-draft", response_model=LeadAiDraft)
 def create_lead_ai_draft(request: LeadAiDraftRequest):
     try:
-        return generate_lead_ai_draft(request.text)
+        return generate_lead_ai_draft(
+            request.text,
+            source_platform=request.source_platform,
+            source_note=request.source_note,
+        )
     except OpenAIError as e:
         raise HTTPException(status_code=502, detail="调用大模型服务失败") from e
     except RuntimeError as e:
