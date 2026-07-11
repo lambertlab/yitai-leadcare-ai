@@ -29,14 +29,16 @@
 
 ## 当前阶段
 
-当前已建立基础项目结构、命令行文本统计脚本、FastAPI 后端服务和 PostgreSQL 线索记录表。
+当前已建立基础项目结构、命令行文本统计脚本、FastAPI 后端服务、PostgreSQL 线索记录表，并完成 DeepSeek 大模型 API 的最小接入。
+
+当前 AI 能力定位为“线索整理草稿”：输入脱敏线索文本，返回候选症状关键词、上下文关键词、是否建议转专业人员复核、线索摘要、内部复核提醒和业务阶段建议。AI 草稿只返回给调用方，不直接写入数据库。
 
 当前不包含：
 
 - RAG 知识库
 - Agent 工作流
-- 大模型 API 调用
-- 自动化线索分析能力
+- 自动入库的 AI 线索分析
+- 自动替代专业人员回复用户
 - 任何医疗诊断或专业结论生成能力
 
 ## 当前能运行什么
@@ -64,7 +66,12 @@ python -m app.db.init_db
 
 ```text
 DATABASE_URL=postgresql+psycopg://yitai:yitai_dev@localhost:5432/yitai_leadcare
+DEEPSEEK_API_KEY=your_deepseek_api_key_here
+DEEPSEEK_BASE_URL=https://api.deepseek.com
+DEEPSEEK_MODEL=deepseek-v4-flash
 ```
+
+真实 API Key 应通过本地环境变量或未提交的 `.env` 配置，不应写入代码或提交到 Git。
 
 可以用下面命令确认数据库中已有线索数量：
 
@@ -94,6 +101,7 @@ POST /lead-text/stats/file
 POST /lead-records
 GET  /lead-records
 GET  /lead-records/summary
+POST /lead-records/ai-draft
 ```
 
 `GET /health` 用于确认服务是否正常，预期返回：
@@ -169,6 +177,42 @@ GET /lead-records?need_professional_follow_up=false
 }
 ```
 
+`POST /lead-records/ai-draft` 用于生成 AI 线索整理草稿。它只返回草稿，不写入 PostgreSQL，也不创建正式线索记录。
+
+请求示例：
+
+```json
+{
+  "text": "你好，我妈妈今年50多岁，最近说有时候脖子不舒服，还偶尔手麻、头晕。之前好像拍过片，但报告现在不在我身边。想问下这种情况是不是再找医生看看？",
+  "source_platform": "小红书",
+  "source_note": "肩颈不适科普笔记"
+}
+```
+
+响应示例会包含：
+
+```json
+{
+  "draft_symptom_keywords": ["脖子不舒服", "手麻", "头晕"],
+  "draft_context_keywords": ["50多岁", "母亲", "既往拍过片", "报告不在身边"],
+  "draft_need_professional_follow_up": true,
+  "draft_summary": "用户咨询其母亲出现脖子不舒服、手麻、头晕等情况，曾拍片但报告不在身边，询问是否需要再找医生看。",
+  "risk_notes": ["用户提到手麻、头晕、既往检查资料，建议转专业人员复核"],
+  "current_stage_suggestion": "小红书私信中"
+}
+```
+
+当前 AI 草稿接口的边界：
+
+- 只处理脱敏线索文本
+- 只返回草稿字段，不写入数据库
+- `source_platform` 和 `source_note` 当前作为可选请求字段预留，尚未参与 Prompt 生成
+- `current_stage_suggestion` 只能是既定业务阶段
+- `draft_summary` 只复述用户表达，不输出行动建议
+- `risk_notes` 只作为内部运营复核提醒
+- 不生成诊断结论、病情判断、治疗建议、用药建议或科室建议
+- 空字符串和纯空格会被请求模型校验拦截
+
 当前也可以运行线索样例文本统计脚本，用于读取脱敏样例文本并输出字符数、行数、样例数量、命中关键词、是否建议转专业人员承接和非空行数。
 
 ```bash
@@ -179,32 +223,45 @@ python -m app.lead_text_stats data/samples/empty-lead-message.txt
 
 如果命令行脚本传入不存在的文件路径，脚本会输出错误日志并退出，不会直接打印 Python traceback。
 
+当前也可以运行大模型最小探针和 AI 草稿探针：
+
+```bash
+python -m app.deepseek_probe
+python -m app.lead_ai_draft_probe
+```
+
+这两个脚本需要本地已配置 DeepSeek 相关环境变量。`deepseek_probe` 用于验证模型 API 连通性，`lead_ai_draft_probe` 用于验证脱敏线索文本能否生成结构化 AI 草稿。
+
 ## 目录结构
 
 ```text
-app/main.py                       FastAPI 应用入口和当前 API
-app/services/lead_text_service.py 线索文本统计逻辑
-app/core/config.py                样例路径和关键词配置
-app/core/database.py              数据库连接配置
-app/core/logging_config.py        日志配置
-app/models/lead_record.py         线索记录数据模型
-app/db/init_db.py                 数据库建表初始化脚本
-data/samples/                     脱敏样例数据
-docs/                             学习决策和业务背景文档
-tests/                            测试代码
-requirements.txt                  Python 依赖记录
-.env.example                      环境变量示例
+app/main.py                             FastAPI 应用入口和当前 API
+app/services/lead_text_service.py       线索文本统计逻辑
+app/services/lead_ai_draft_service.py   AI 线索整理草稿逻辑
+app/deepseek_probe.py                   DeepSeek 最小调用探针
+app/lead_ai_draft_probe.py              AI 草稿生成探针
+app/core/config.py                      样例路径和关键词配置
+app/core/database.py                    数据库连接配置
+app/core/logging_config.py              日志配置
+app/models/lead_record.py               线索记录数据模型
+app/db/init_db.py                       数据库建表初始化脚本
+data/samples/                           脱敏样例数据
+docs/                                   学习决策和业务背景文档
+docs/ai-draft-test-checklist.md         AI 草稿接口测试清单
+tests/                                  测试代码
+requirements.txt                        Python 依赖记录
+.env.example                            环境变量示例
 ```
 
 当前接口数量很少，暂不拆分 `app/api/` 目录。后续当接口数量增加，或出现多类业务路由时，再考虑把路由拆到独立模块。
 
 ## 后续目标
 
-短期目标是先把 Python 工程、文件处理和基础 API 能力补起来。
+短期目标是先把 Python 工程、文件处理、基础 API、PostgreSQL 记录和大模型 API 最小接入能力补起来。
 
 后续可逐步探索：
 
-- 从脱敏私信文本中提取来源笔记、症状关键词和当前进展
+- 从脱敏私信文本中提取来源笔记、候选症状关键词、上下文关键词和当前进展
 - 根据既定业务规则提示是否需要转专业人员承接
 - 辅助生成合规、克制、可审核的承接话术
 - 汇总线索来源、症状词和内容方向，支持阶段复盘
@@ -212,4 +269,6 @@ requirements.txt                  Python 依赖记录
 
 ## 边界说明
 
-本项目只做线索承接、信息整理、话术辅助和复盘支持，不做医疗诊断，不生成治疗结论，不替代医生、专家或乙太内部专业人员的判断。
+本项目只做线索承接、信息整理、话术辅助和复盘支持，不做医疗诊断，不判断病情严重程度，不生成治疗结论或用药建议，不替代医生、专家或乙太内部专业人员的判断。
+
+当前 AI 输出均为草稿，必须经过后端解析和校验，也需要由人工理解和确认后才能进入正式业务流程。当前 `POST /lead-records/ai-draft` 不直接写入数据库。
