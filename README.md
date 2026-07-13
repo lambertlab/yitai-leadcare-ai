@@ -206,12 +206,31 @@ GET /lead-records?need_professional_follow_up=false
 
 - 只处理脱敏线索文本
 - 只返回草稿字段，不写入数据库
-- `source_platform` 和 `source_note` 当前作为可选请求字段预留，尚未参与 Prompt 生成
+- `source_platform` 和 `source_note` 为必填字段，并会进入 Prompt，作为线索来源上下文
 - `current_stage_suggestion` 只能是既定业务阶段
 - `draft_summary` 只复述用户表达，不输出行动建议
 - `risk_notes` 只作为内部运营复核提醒
 - 不生成诊断结论、病情判断、治疗建议、用药建议或科室建议
 - 空字符串和纯空格会被请求模型校验拦截
+
+## 当前测试
+
+当前项目已补充 pytest 自动化测试，用于固定核心逻辑和接口边界。
+
+运行全部测试：
+
+```bash
+python -m pytest
+```
+
+当前测试覆盖：
+
+- `lead_text_service` 文本统计逻辑
+- `POST /lead-text/stats` JSON 文本统计接口
+- `POST /lead-text/stats/file` 文件上传统计接口
+- AI 草稿 service 的 Prompt 组装、messages 结构、JSON 解析和非法业务阶段校验
+
+当前测试不真实调用 DeepSeek API。AI 相关测试只覆盖本项目可控的 Prompt 组装和解析校验逻辑，避免测试结果受网络、余额、模型版本和模型输出波动影响。
 
 当前也可以运行线索样例文本统计脚本，用于读取脱敏样例文本并输出字符数、行数、样例数量、命中关键词、是否建议转专业人员承接和非空行数。
 
