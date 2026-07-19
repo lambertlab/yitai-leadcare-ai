@@ -1,4 +1,4 @@
-# U28 AI 草稿稳定性测试
+# Stage1-U28 AI 草稿稳定性测试
 
 本文档用于记录 `POST /lead-records/ai-draft` 在不同脱敏线索样例下的输出稳定性。
 

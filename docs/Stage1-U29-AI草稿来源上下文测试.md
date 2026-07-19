@@ -1,4 +1,4 @@
-# U29 AI 草稿来源上下文测试
+# Stage1-U29 AI 草稿来源上下文测试
 
 本文档记录 `source_platform` 和 `source_note` 进入 AI 草稿 Prompt 后的真实接口输出。
 

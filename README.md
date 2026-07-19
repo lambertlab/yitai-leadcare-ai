@@ -33,6 +33,8 @@
 
 当前 AI 能力定位为“线索整理草稿”：输入脱敏线索文本，返回候选症状关键词、上下文关键词、是否建议转专业人员复核、线索摘要、内部复核提醒和业务阶段建议。AI 草稿只返回给调用方，不直接写入数据库。
 
+Stage2 当前已完成 U1 至 U3：明确 RAG 检索链路边界；为 PostgreSQL 启用 pgvector；使用 `BAAI/bge-small-zh-v1.5` 在本机 CPU 完成 embedding 最小探针。当前仍未创建正式知识表、知识入库和 top-k 检索接口。
+
 当前不包含：
 
 - RAG 知识库
@@ -251,6 +253,14 @@ python -m app.lead_ai_draft_probe
 
 这两个脚本需要本地已配置 DeepSeek 相关环境变量。`deepseek_probe` 用于验证模型 API 连通性，`lead_ai_draft_probe` 用于验证脱敏线索文本能否生成结构化 AI 草稿。
 
+当前还可以独立运行 embedding 最小探针：
+
+```bash
+python -m app.embedding_probe
+```
+
+这个探针不连接 PostgreSQL，也不调用 DeepSeek。它使用本地 BGE small 模型观察 tokenizer、512 维单位向量、余弦相似度矩阵和业务冲突困难负例。首次运行会从 Hugging Face 下载公开模型文件。
+
 ## 目录结构
 
 ```text
@@ -259,6 +269,7 @@ app/services/lead_text_service.py       线索文本统计逻辑
 app/services/lead_ai_draft_service.py   AI 线索整理草稿逻辑
 app/deepseek_probe.py                   DeepSeek 最小调用探针
 app/lead_ai_draft_probe.py              AI 草稿生成探针
+app/embedding_probe.py                  Stage2-U3 embedding 最小探针
 app/core/config.py                      样例路径和关键词配置
 app/core/database.py                    数据库连接配置
 app/core/logging_config.py              日志配置
@@ -266,7 +277,16 @@ app/models/lead_record.py               线索记录数据模型
 app/db/init_db.py                       数据库建表初始化脚本
 data/samples/                           脱敏样例数据
 docs/                                   学习决策和业务背景文档
-docs/ai-draft-test-checklist.md         AI 草稿接口测试清单
+docs/学习决策记录.md                     当前学习技术决策
+docs/业务背景与边界.md                   乙太业务背景与能力边界
+docs/AI草稿测试清单.md                   AI 草稿接口测试清单
+docs/Stage1-U28-AI草稿稳定性测试.md      AI 草稿真实样例稳定性记录
+docs/Stage1-U29-AI草稿来源上下文测试.md  来源上下文测试记录
+docs/RAG-v0已审核知识资料包.md            RAG v0 准入知识原文
+docs/Stage2-U1-RAG架构决策.md            第一组 RAG 范围与架构决策
+docs/Stage2-U1-RAG核心概念复习.md        RAG 核心概念学习记录
+docs/Stage2-U2-pgvector环境与分层验证记录.md  pgvector 环境验证
+docs/Stage2-U3-embedding最小探针与模型选型记录.md  embedding 实验记录
 tests/                                  测试代码
 requirements.txt                        Python 依赖记录
 .env.example                            环境变量示例
