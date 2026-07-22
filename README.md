@@ -75,11 +75,72 @@ DEEPSEEK_MODEL=deepseek-v4-flash
 
 真实 API Key 应通过本地环境变量或未提交的 `.env` 配置，不应写入代码或提交到 Git。
 
-可以用下面命令确认数据库中已有线索数量：
+### 本地 PostgreSQL 连接与查询速查
+
+当前本地开发环境的默认连接信息：
+
+| 项目 | 当前默认值 | 含义 |
+| --- | --- | --- |
+| Docker 容器 | `yitai-postgres` | 乙太项目的本地 PostgreSQL 容器 |
+| PostgreSQL 用户 | `yitai` | 本地开发数据库 role |
+| PostgreSQL 数据库 | `yitai_leadcare` | 乙太线索承接项目数据库 |
+| 主机 | `localhost` | Python 应用从 Mac 访问映射端口时使用 |
+| 端口 | `5432` | PostgreSQL 默认端口 |
+| 本地开发密码 | `yitai_dev` | 仅用于当前本地开发示例，不得复用到生产环境 |
+
+项目名称使用 `yitai` 而不是 `taiyi`，是因为「乙太」的字符顺序是「乙（yi）+太（tai）」。`yitai_leadcare` 表示乙太项目中的线索承接数据库。
+
+默认 `DATABASE_URL` 见 `.env.example` 和 `app/core/database.py`：
+
+```text
+postgresql+psycopg://yitai:yitai_dev@localhost:5432/yitai_leadcare
+                       ^       ^          ^       ^          ^
+                       用户    密码       主机    端口       数据库
+```
+
+如果运行环境已显式设置 `DATABASE_URL`，则环境变量优先于 `app/core/database.py` 中的默认值。
+
+直接在容器内执行一条 SQL：
+
+```bash
+docker exec yitai-postgres \
+  psql -U yitai -d yitai_leadcare \
+  -c "select current_user, current_database();"
+```
+
+这种方式在容器内使用 Unix socket，当前本地 PostgreSQL 配置为 `local all all trust`，因此不提示输入密码。Python/SQLAlchemy 从 Mac 通过 `localhost:5432` 使用 TCP 连接时，则使用 `DATABASE_URL` 中的用户名和密码。
+
+进入交互式 `psql`：
+
+```bash
+docker exec -it yitai-postgres \
+  psql -U yitai -d yitai_leadcare
+```
+
+交互模式中常用：
+
+```text
+\dt                         查看当前数据库中的表
+\d knowledge_chunks         查看知识表结构
+\q                          退出 psql
+```
+
+确认线索和知识记录数量：
 
 ```bash
 docker exec yitai-postgres psql -U yitai -d yitai_leadcare -c "select count(*) from lead_records;"
+docker exec yitai-postgres psql -U yitai -d yitai_leadcare -c "select count(*) from knowledge_chunks;"
 ```
+
+查看知识记录的可读元数据：
+
+```bash
+docker exec yitai-postgres \
+  psql -U yitai -d yitai_leadcare \
+  -c "select id, source_file, section_path, knowledge_type, chunk_index, approval_status, embedding_model from knowledge_chunks order by chunk_index;"
+```
+
+不建议默认使用 `select * from knowledge_chunks`，因为 `embedding` 字段包含 512 个浮点数，会使终端输出难以阅读。`psql` 执行单条 SQL 使用小写 `-c`，不是大写 `-C`。
 
 当前可以启动 FastAPI 服务：
 
