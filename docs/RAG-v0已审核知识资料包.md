@@ -215,4 +215,6 @@ RAG v0 资料包已经具备三类稳定来源：合规边界、承接链路、�
 
 Stage2-U4 已经完成人工切片决策和解析实现，当前可稳定产出 13 个带来源元数据的语义 chunk。「本类知识用途」只作为人工阅读说明，不参与切片。
 
-当前仍未将这些 chunk 生成正式文档 embedding，也未写入 PostgreSQL/pgvector 或建立 top-k 检索。下一步是 Stage2-U5：在不修改当前固定 Prompt 基线的前提下，设计知识表、向量化和可重复入库链路。
+Stage2-U5 已经使用 `BAAI/bge-small-zh-v1.5` 为 13 个 chunk 生成 512 维单位向量，并将正文、来源元数据和 embedding 可重复同步到 PostgreSQL/pgvector。当前正式记录均为 `approved`，且与本资料包的章节身份和正文指纹一致。
+
+当前仍未建立 top-k 检索，也未将知识片段注入 DeepSeek。下一步是 Stage2-U6：输入脱敏业务问题，返回相关片段、来源元数据和余弦距离，独立验收 retrieval 链路。

@@ -33,11 +33,12 @@
 
 当前 AI 能力定位为“线索整理草稿”：输入脱敏线索文本，返回候选症状关键词、上下文关键词、是否建议转专业人员复核、线索摘要、内部复核提醒和业务阶段建议。AI 草稿只返回给调用方，不直接写入数据库。
 
-Stage2 当前已完成 U1 至 U4：明确 RAG 检索链路边界；为 PostgreSQL 启用 pgvector；使用 `BAAI/bge-small-zh-v1.5` 在本机 CPU 完成 embedding 最小探针；并将已审核资料稳定解析为 13 个带来源元数据的语义 chunk。当前仍未创建正式知识表、知识入库和 top-k 检索接口。
+Stage2 当前已完成 U1 至 U5：明确 RAG 检索链路边界；为 PostgreSQL 启用 pgvector；使用 `BAAI/bge-small-zh-v1.5` 在本机 CPU 完成 embedding 最小探针；将已审核资料稳定解析为 13 个带来源元数据的语义 chunk；并把正文、来源元数据和 512 维 embedding 可重复同步到 `knowledge_chunks`。当前尚未建立 top-k 检索 service，也未把检索结果交给 DeepSeek。
 
 当前不包含：
 
-- 可入库、可向量检索的 RAG 知识库
+- 面向业务问题的 top-k 语义检索和来源追溯入口
+- 将检索片段注入大模型的 RAG 生成链路
 - Agent 工作流
 - 自动入库的 AI 线索分析
 - 自动替代专业人员回复用户
@@ -293,6 +294,7 @@ python -m pytest
 - `POST /lead-text/stats/file` 文件上传统计接口
 - AI 草稿 service 的 Prompt 组装、messages 结构、JSON 解析和非法业务阶段校验
 - 已审核 RAG v0 资料的语义切片、元数据、正文规范化和异常边界
+- 知识片段新增、正文更新、审核撤销、重复同步、恢复审核和 512 维向量持久化
 
 当前测试不真实调用 DeepSeek API。AI 相关测试只覆盖本项目可控的 Prompt 组装和解析校验逻辑，避免测试结果受网络、余额、模型版本和模型输出波动影响。
 
@@ -342,10 +344,12 @@ app/lead_ai_draft_probe.py              AI 草稿生成探针
 app/embedding_probe.py                  Stage2-U3 embedding 最小探针
 app/knowledge_chunk_service_probe.py    Stage2-U4 知识切片可读预览
 app/services/knowledge_chunk_service.py Stage2-U4 已审核知识解析逻辑
+app/services/knowledge_import_service.py Stage2-U5 知识向量化与可重复同步
 app/core/config.py                      样例路径和关键词配置
 app/core/database.py                    数据库连接配置
 app/core/logging_config.py              日志配置
 app/models/lead_record.py               线索记录数据模型
+app/models/knowledge_chunk.py           Stage2-U5 知识片段 ORM 模型
 app/db/init_db.py                       数据库建表初始化脚本
 data/samples/                           脱敏样例数据
 docs/                                   学习决策和业务背景文档
@@ -360,6 +364,7 @@ docs/Stage2-U1-RAG核心概念复习.md        RAG 核心概念学习记录
 docs/Stage2-U2-pgvector环境与分层验证记录.md  pgvector 环境验证
 docs/Stage2-U3-embedding最小探针与模型选型记录.md  embedding 实验记录
 docs/Stage2-U4-知识资料语义切片与元数据记录.md  知识切片学习与决策记录
+docs/Stage2-U5-知识片段向量化与可重复入库记录.md  知识入库学习与验证记录
 tests/                                  测试代码
 requirements.txt                        Python 依赖记录
 .env.example                            环境变量示例
