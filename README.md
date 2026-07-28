@@ -40,13 +40,17 @@
 
 当前 AI 能力定位为“线索整理草稿”：输入脱敏线索文本，返回候选症状关键词、上下文关键词、是否建议转专业人员复核、线索摘要、内部复核提醒和业务阶段建议。AI 草稿只返回给调用方，不直接写入数据库。
 
-Stage2 第一组 U1 至 U6 已完成：明确 RAG 检索链路边界；为 PostgreSQL 启用 pgvector；使用 `BAAI/bge-small-zh-v1.5` 在本机 CPU 完成 embedding 最小探针；将已审核资料稳定解析为 13 个带来源元数据的语义 chunk；把正文、来源元数据和 512 维 embedding 可重复同步到 `knowledge_chunks`；并建立按审核状态和模型过滤、按余弦距离排序、返回正文与来源的 top-k 检索 service。当前 v0 检索基线暂定 `top_k=2`，尚未设置距离阈值，也未把检索结果交给 DeepSeek。
+Stage2 第一组 U1 至 U6 已完成：明确 RAG 检索链路边界；为 PostgreSQL 启用 pgvector；使用 `BAAI/bge-small-zh-v1.5` 在本机 CPU 完成 embedding 最小探针；将已审核资料稳定解析为 13 个带来源元数据的语义 chunk；把正文、来源元数据和 512 维 embedding 可重复同步到 `knowledge_chunks`；并建立按审核状态和模型过滤、按余弦距离排序、返回正文与来源的 top-k 检索 service。当前 v0 检索基线暂定 `top_k=2`，尚未设置距离阈值；第一组停止在 retrieval，没有把检索结果交给 DeepSeek。
 
 Stage2-U7 已完成独立的检索上下文组装层：把 Top2 候选转换为带请求内编号、来源标题、章节路径和正文的 `retrieved_context`，与脱敏 `lead_input` 一起组装为完整 system/user messages。当前可以人工预览完整 Prompt，但仍未调用 DeepSeek，也未修改现有 AI 草稿接口。
 
+Stage2-U8 已完成独立 RAG 生成 probe：使用真实 Top2 和 U7 messages 调用 DeepSeek，保留模型原始输出、调用信息和检索来源，再复用现有 Pydantic 解析。首次草稿业务可接受，但固定 Prompt 已覆盖主要规则，当前样例尚未证明 RAG 带来增量价值。
+
 当前不包含：
 
-- 将检索上下文实际提交给 DeepSeek 的 RAG 生成链路
+- 将独立 RAG 生成路径接入现有 AI 草稿接口
+- 结构化来源引用和后端真实性校验
+- 无 RAG / 有 RAG 的同样例对比评测
 - 无关问题的正式距离阈值或拒绝策略
 - Agent 工作流
 - 自动入库的 AI 线索分析
@@ -360,6 +364,14 @@ python -m app.rag_context_service_probe
 
 该探针使用一条脱敏线索完成真实 Top2 检索，再把结果交给独立的上下文组装 service。输出先显示仅供后端调试的排名、距离和来源，再显示不含距离的完整 system/user messages。它不调用 DeepSeek，也不写入数据库。
 
+当前还可以运行独立 RAG 生成探针：
+
+```bash
+python -m app.rag_lead_ai_draft_probe
+```
+
+该探针使用相同脱敏线索完成真实 Top2 检索和 RAG messages 组装，再独立调用 DeepSeek。它会保留并打印实际检索来源、完整 messages、模型原始输出、模型与 token 信息，以及 Pydantic 解析结果。该探针需要本地配置 DeepSeek 环境变量，不写数据库，也不修改现有 AI 草稿接口。
+
 ## 目录结构
 
 ```text
@@ -372,6 +384,7 @@ app/embedding_probe.py                  Stage2-U3 embedding 最小探针
 app/knowledge_chunk_service_probe.py    Stage2-U4 知识切片可读预览
 app/knowledge_retrieval_service_probe.py Stage2-U6 真实知识检索探针
 app/rag_context_service_probe.py        Stage2-U7 RAG messages 可读预览
+app/rag_lead_ai_draft_probe.py          Stage2-U8 独立 RAG 生成探针
 app/services/knowledge_chunk_service.py Stage2-U4 已审核知识解析逻辑
 app/services/knowledge_import_service.py Stage2-U5 知识向量化与可重复同步
 app/services/knowledge_retrieval_service.py Stage2-U6 top-k 语义检索逻辑
@@ -398,6 +411,7 @@ docs/Stage2-U4-知识资料语义切片与元数据记录.md  知识切片学习
 docs/Stage2-U5-知识片段向量化与可重复入库记录.md  知识入库学习与验证记录
 docs/Stage2-U6-top-k语义检索与来源追溯记录.md  检索基线与人工验收记录
 docs/Stage2-U7-检索上下文组装与Prompt预览记录.md  RAG messages 设计与验收记录
+docs/Stage2-U8-独立RAG生成Probe记录.md    独立 RAG 生成与增量观察记录
 tests/                                  测试代码
 requirements.txt                        Python 依赖记录
 .env.example                            环境变量示例
