@@ -48,12 +48,14 @@ Stage2-U8 已完成独立 RAG 生成 probe：使用真实 Top2 和 U7 messages �
 
 Stage2-U9 已完成草稿级结构化引用和后端校验：模型只声明本次使用的 K1/K2，后端根据同一次检索结果拒绝额外字段、重复编号和越界引用，合法编号可以映射回真实来源与正文，`used_rag` 由后端推导。首次真实调用引用 K1 并通过人工语义验收，但引用合法仍不等于 RAG 已证明增量价值。
 
+Stage2-U10 已完成首次固定 Prompt / 带引用 RAG 同样例对比：规则重叠样例中 RAG 没有增量；强购买意向样例中，RAG 使用已审核资料补充了固定 Prompt 未覆盖的专业复核规则；范围外天气样例中，强制 Top2 导致模型引用无关资料，说明编号合法不等于引用语义正确。当前三条探索样例不足以确定正式距离阈值，也不足以支持把 RAG 直接接入稳定 AI 草稿接口。
+
 当前不包含：
 
 - 将独立 RAG 生成路径接入现有 AI 草稿接口
 - 自动引用语义一致性判断
-- 无 RAG / 有 RAG 的同样例对比评测
 - 无关问题的正式距离阈值或拒绝策略
+- 具备统计代表性的 RAG 评估集
 - Agent 工作流
 - 自动入库的 AI 线索分析
 - 自动替代专业人员回复用户
@@ -313,6 +315,7 @@ python -m pytest
 - top-k 检索的输入校验、审核/模型过滤、pgvector 余弦距离排序、数量限制和来源结果映射
 - RAG 检索上下文的空/非空格式、字段边界、固定规则复用和完整 messages 结构
 - RAG 草稿引用结构、空引用、额外字段、重复编号、越界编号和引用 messages
+- 固定 Prompt / 带引用 RAG 对比探针的公平参数、上下文边界和引用失败现场保留
 
 当前测试不真实调用 DeepSeek API。AI 相关测试只覆盖本项目可控的 Prompt 组装和解析校验逻辑，避免测试结果受网络、余额、模型版本和模型输出波动影响。
 
@@ -383,6 +386,14 @@ python -m app.rag_citation_probe
 
 该探针要求 DeepSeek 返回整份草稿级 `cited_knowledge_ids`，后端使用同一次 Top2 拒绝重复或不存在的编号，并将合法引用映射回来源标题、章节和知识正文。`used_rag` 由后端根据合法引用是否为空推导。该探针需要 DeepSeek 环境变量，不写数据库，也不修改现有 AI 草稿接口。
 
+当前还可以运行固定 Prompt / 带引用 RAG 对比探针：
+
+```bash
+python -m app.rag_comparison_probe
+```
+
+该探针使用规则重叠、可能存在 RAG 增量和范围外负样例三类脱敏输入。每个样例分别运行固定 Prompt 和带引用 RAG，保持 DeepSeek 模型及生成参数一致，并打印实际 Top2、原始输出、后端解析、引用映射、token、耗时和人工评估项。一次完整运行会真实调用 DeepSeek 6 次；结果用于探索性业务评估，不构成统计稳定性结论。
+
 ## 目录结构
 
 ```text
@@ -397,6 +408,7 @@ app/knowledge_retrieval_service_probe.py Stage2-U6 真实知识检索探针
 app/rag_context_service_probe.py        Stage2-U7 RAG messages 可读预览
 app/rag_lead_ai_draft_probe.py          Stage2-U8 独立 RAG 生成探针
 app/rag_citation_probe.py               Stage2-U9 带引用校验的 RAG 探针
+app/rag_comparison_probe.py             Stage2-U10 固定 Prompt / RAG 对比探针
 app/services/knowledge_chunk_service.py Stage2-U4 已审核知识解析逻辑
 app/services/knowledge_import_service.py Stage2-U5 知识向量化与可重复同步
 app/services/knowledge_retrieval_service.py Stage2-U6 top-k 语义检索逻辑
@@ -426,6 +438,7 @@ docs/Stage2-U6-top-k语义检索与来源追溯记录.md  检索基线与人工�
 docs/Stage2-U7-检索上下文组装与Prompt预览记录.md  RAG messages 设计与验收记录
 docs/Stage2-U8-独立RAG生成Probe记录.md    独立 RAG 生成与增量观察记录
 docs/Stage2-U9-来源引用与后端校验记录.md  草稿级引用与后端校验记录
+docs/Stage2-U10-无RAG与带引用RAG对比评测记录.md  首次 RAG 增量、噪音和成本对比记录
 tests/                                  测试代码
 requirements.txt                        Python 依赖记录
 .env.example                            环境变量示例
