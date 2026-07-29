@@ -46,10 +46,12 @@ Stage2-U7 已完成独立的检索上下文组装层：把 Top2 候选转换为�
 
 Stage2-U8 已完成独立 RAG 生成 probe：使用真实 Top2 和 U7 messages 调用 DeepSeek，保留模型原始输出、调用信息和检索来源，再复用现有 Pydantic 解析。首次草稿业务可接受，但固定 Prompt 已覆盖主要规则，当前样例尚未证明 RAG 带来增量价值。
 
+Stage2-U9 已完成草稿级结构化引用和后端校验：模型只声明本次使用的 K1/K2，后端根据同一次检索结果拒绝额外字段、重复编号和越界引用，合法编号可以映射回真实来源与正文，`used_rag` 由后端推导。首次真实调用引用 K1 并通过人工语义验收，但引用合法仍不等于 RAG 已证明增量价值。
+
 当前不包含：
 
 - 将独立 RAG 生成路径接入现有 AI 草稿接口
-- 结构化来源引用和后端真实性校验
+- 自动引用语义一致性判断
 - 无 RAG / 有 RAG 的同样例对比评测
 - 无关问题的正式距离阈值或拒绝策略
 - Agent 工作流
@@ -310,6 +312,7 @@ python -m pytest
 - 知识片段新增、正文更新、审核撤销、重复同步、恢复审核和 512 维向量持久化
 - top-k 检索的输入校验、审核/模型过滤、pgvector 余弦距离排序、数量限制和来源结果映射
 - RAG 检索上下文的空/非空格式、字段边界、固定规则复用和完整 messages 结构
+- RAG 草稿引用结构、空引用、额外字段、重复编号、越界编号和引用 messages
 
 当前测试不真实调用 DeepSeek API。AI 相关测试只覆盖本项目可控的 Prompt 组装和解析校验逻辑，避免测试结果受网络、余额、模型版本和模型输出波动影响。
 
@@ -372,6 +375,14 @@ python -m app.rag_lead_ai_draft_probe
 
 该探针使用相同脱敏线索完成真实 Top2 检索和 RAG messages 组装，再独立调用 DeepSeek。它会保留并打印实际检索来源、完整 messages、模型原始输出、模型与 token 信息，以及 Pydantic 解析结果。该探针需要本地配置 DeepSeek 环境变量，不写数据库，也不修改现有 AI 草稿接口。
 
+当前还可以运行带后端引用校验的 RAG 探针：
+
+```bash
+python -m app.rag_citation_probe
+```
+
+该探针要求 DeepSeek 返回整份草稿级 `cited_knowledge_ids`，后端使用同一次 Top2 拒绝重复或不存在的编号，并将合法引用映射回来源标题、章节和知识正文。`used_rag` 由后端根据合法引用是否为空推导。该探针需要 DeepSeek 环境变量，不写数据库，也不修改现有 AI 草稿接口。
+
 ## 目录结构
 
 ```text
@@ -385,10 +396,12 @@ app/knowledge_chunk_service_probe.py    Stage2-U4 知识切片可读预览
 app/knowledge_retrieval_service_probe.py Stage2-U6 真实知识检索探针
 app/rag_context_service_probe.py        Stage2-U7 RAG messages 可读预览
 app/rag_lead_ai_draft_probe.py          Stage2-U8 独立 RAG 生成探针
+app/rag_citation_probe.py               Stage2-U9 带引用校验的 RAG 探针
 app/services/knowledge_chunk_service.py Stage2-U4 已审核知识解析逻辑
 app/services/knowledge_import_service.py Stage2-U5 知识向量化与可重复同步
 app/services/knowledge_retrieval_service.py Stage2-U6 top-k 语义检索逻辑
 app/services/rag_context_service.py     Stage2-U7 检索上下文与 messages 组装
+app/services/rag_citation_service.py    Stage2-U9 引用 Prompt、模型与动态校验
 app/core/config.py                      样例路径和关键词配置
 app/core/database.py                    数据库连接配置
 app/core/logging_config.py              日志配置
@@ -412,6 +425,7 @@ docs/Stage2-U5-知识片段向量化与可重复入库记录.md  知识入库学
 docs/Stage2-U6-top-k语义检索与来源追溯记录.md  检索基线与人工验收记录
 docs/Stage2-U7-检索上下文组装与Prompt预览记录.md  RAG messages 设计与验收记录
 docs/Stage2-U8-独立RAG生成Probe记录.md    独立 RAG 生成与增量观察记录
+docs/Stage2-U9-来源引用与后端校验记录.md  草稿级引用与后端校验记录
 tests/                                  测试代码
 requirements.txt                        Python 依赖记录
 .env.example                            环境变量示例
