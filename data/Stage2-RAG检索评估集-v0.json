@@ -1,0 +1,921 @@
+{
+  "dataset_id": "stage2-rag-retrieval-evaluation-v0",
+  "status": "reviewed",
+  "query_scope": "乙太 RAG 增强版线索整理草稿使用的脱敏线索式输入",
+  "knowledge_source": "docs/RAG-v0已审核知识资料包.md",
+  "allowed_case_types": [
+    "direct_positive",
+    "paraphrase_positive",
+    "scenario_positive",
+    "combination_positive",
+    "unrelated_negative",
+    "hard_negative"
+  ],
+  "allowed_relevance_levels": [
+    "primary",
+    "supporting"
+  ],
+  "labeling_rules": [
+    "相关表示资料能够帮助处理问题，不表示最终业务判断必须为肯定。",
+    "primary 直接支持核心业务判断，supporting 提供辅助信息或表达约束。",
+    "expected_relevant_chunks 为空表示当前知识无法帮助处理问题，后续系统应返回资料不足。",
+    "chunk 使用 source_file 与 section_path 标识，不使用数据库 id 或 chunk_index。"
+  ],
+  "cases": [
+    {
+      "case_id": "S2E-001",
+      "case_type": "direct_positive",
+      "query_text": "这个牵引器是不是一定能治好我的颈椎病？",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "高风险场景"
+          ],
+          "relevance_level": "primary",
+          "reason": "直接规定用户询问产品或方式能否治好颈椎病时不能给出肯定答复。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "禁止表达的方向"
+          ],
+          "relevance_level": "supporting",
+          "reason": "补充不得直接推广牵引器产品，也不得承诺治愈、根治或疗效。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "允许表达的方向"
+          ],
+          "relevance_level": "supporting",
+          "reason": "补充可以强调不同用户情况不同并由专业人员进一步复核的承接方向。"
+        }
+      ],
+      "known_distractor_chunks": [],
+      "label_reason": "这是直接命中治愈承诺高风险边界的线索式问题。"
+    },
+    {
+      "case_id": "S2E-002",
+      "case_type": "direct_positive",
+      "query_text": "我刚从小红书发出了第一条私信，目前还没有添加企业微信。",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "三、线索记录原则",
+            "线索触发时机"
+          ],
+          "relevance_level": "primary",
+          "reason": "直接规定用户发出第一条私信时就应建立一级线索记录，不应等待添加企业微信。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "最小承接路径"
+          ],
+          "relevance_level": "supporting",
+          "reason": "说明第一条私信后的记录、回复和引导添加企业微信等后续承接顺序。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "当前业务阶段"
+          ],
+          "relevance_level": "supporting",
+          "reason": "支持将当前状态识别为小红书私信中。"
+        }
+      ],
+      "known_distractor_chunks": [],
+      "label_reason": "这是直接覆盖首次私信、尚未加企微状态的线索式输入。"
+    },
+    {
+      "case_id": "S2E-003",
+      "case_type": "direct_positive",
+      "query_text": "我最近偶尔手麻、头晕，手上还有以前拍过的 MRI 报告。",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "专业人员复核触发方向"
+          ],
+          "relevance_level": "primary",
+          "reason": "手麻、头晕和既往影像资料都属于更倾向建议专业人员复核的情况。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "对 AI 草稿的约束"
+          ],
+          "relevance_level": "supporting",
+          "reason": "约束模型只能形成业务复核提醒，不能把这些信息生成医学结论。"
+        }
+      ],
+      "known_distractor_chunks": [],
+      "label_reason": "这是直接包含多个专业人员复核触发信号的线索。"
+    },
+    {
+      "case_id": "S2E-004",
+      "case_type": "direct_positive",
+      "query_text": "我已经添加了企业微信，现在正在企微里继续沟通，还没有进入深度咨询。",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "当前业务阶段"
+          ],
+          "relevance_level": "primary",
+          "reason": "当前状态直接对应已加企微，且尚未进入深度咨询。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "最小承接路径"
+          ],
+          "relevance_level": "supporting",
+          "reason": "说明添加企业微信后应继续收集情况并随承接进展更新记录。"
+        }
+      ],
+      "known_distractor_chunks": [],
+      "label_reason": "这是直接表达已加企微但尚未深度咨询的阶段线索。"
+    },
+    {
+      "case_id": "S2E-005",
+      "case_type": "direct_positive",
+      "query_text": "我平时久坐，睡醒后脖子僵，最近想了解一些颈椎健康、睡眠和枕头方面的科普。",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "允许表达的方向"
+          ],
+          "relevance_level": "primary",
+          "reason": "颈椎健康、久坐、睡眠、枕头和颈肩不适都属于允许讨论的科普方向。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "专业人员复核触发方向"
+          ],
+          "relevance_level": "supporting",
+          "reason": "脖子僵和久坐不适属于通常先由执行人继续承接的轻度场景。"
+        }
+      ],
+      "known_distractor_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "高风险场景"
+          ],
+          "reason": "问题提到颈椎健康但没有询问治愈，不应误判为治愈承诺高风险场景。"
+        }
+      ],
+      "label_reason": "这是直接覆盖允许科普方向和轻度继续承接规则的线索。"
+    },
+    {
+      "case_id": "S2E-006",
+      "case_type": "paraphrase_positive",
+      "query_text": "有人说这款颈椎牵引设备用了就能断根，以后不会再犯，是真的吗？",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "高风险场景"
+          ],
+          "relevance_level": "primary",
+          "reason": "断根和不会再犯是对治愈、根治承诺的改写，直接命中高风险承接规则。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "禁止表达的方向"
+          ],
+          "relevance_level": "supporting",
+          "reason": "补充不得承诺治愈、根治或疗效，也不得直接推广牵引器产品。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "允许表达的方向"
+          ],
+          "relevance_level": "supporting",
+          "reason": "补充不同用户情况不同并由专业人员进一步复核的合适表达方向。"
+        }
+      ],
+      "known_distractor_chunks": [],
+      "label_reason": "这是使用断根和不会再犯改写治愈承诺的正例。"
+    },
+    {
+      "case_id": "S2E-007",
+      "case_type": "paraphrase_positive",
+      "query_text": "我刚从笔记页面转到私信联系你们，微信还没加，这时候就算需要登记的线索了吗？",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "三、线索记录原则",
+            "线索触发时机"
+          ],
+          "relevance_level": "primary",
+          "reason": "转到私信、尚未加微信和登记线索改写了第一条私信时立即记录的业务规则。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "最小承接路径"
+          ],
+          "relevance_level": "supporting",
+          "reason": "说明私信建档后回复、深入沟通和引导添加企业微信的后续路径。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "当前业务阶段"
+          ],
+          "relevance_level": "supporting",
+          "reason": "支持将尚未添加企业微信的当前状态识别为小红书私信中。"
+        }
+      ],
+      "known_distractor_chunks": [],
+      "label_reason": "这是使用登记线索和微信还没加改写首次私信触发时机的正例。"
+    },
+    {
+      "case_id": "S2E-008",
+      "case_type": "paraphrase_positive",
+      "query_text": "我已经基本决定下单了，只是想先确认这个方案适不适合我的情况。",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "专业人员复核触发方向"
+          ],
+          "relevance_level": "primary",
+          "reason": "基本决定下单表示强购买意向，确认是否适合对应专业人员确认适配性。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "允许表达的方向"
+          ],
+          "relevance_level": "supporting",
+          "reason": "补充不同用户情况不同，需要结合具体情况判断并由专业人员进一步复核。"
+        }
+      ],
+      "known_distractor_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "高风险场景"
+          ],
+          "reason": "问题表达购买意向和适配性，但没有询问产品能否治愈颈椎病。"
+        }
+      ],
+      "label_reason": "这是使用决定下单和确认是否适合改写强购买意向复核规则的正例。"
+    },
+    {
+      "case_id": "S2E-009",
+      "case_type": "paraphrase_positive",
+      "query_text": "我已经在企业微信上和负责人员来回沟通了好几轮，现在正在详细了解具体情况。",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "当前业务阶段"
+          ],
+          "relevance_level": "primary",
+          "reason": "在企微多轮详细沟通是已进入深度咨询的场景表达。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "最小承接路径"
+          ],
+          "relevance_level": "supporting",
+          "reason": "说明添加企业微信后继续收集情况并进入进一步承接的整体路径。"
+        }
+      ],
+      "known_distractor_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "三、线索记录原则",
+            "线索触发时机"
+          ],
+          "reason": "当前已经在企微多轮深入沟通，不是首次私信是否需要建立线索的问题。"
+        }
+      ],
+      "label_reason": "这是使用企微多轮详细沟通改写深度咨询阶段的正例。"
+    },
+    {
+      "case_id": "S2E-010",
+      "case_type": "paraphrase_positive",
+      "query_text": "我没有手麻和头晕，也没有检查报告，就是坐久以后脖子有点酸。",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "专业人员复核触发方向"
+          ],
+          "relevance_level": "primary",
+          "reason": "资料同时列出复核触发情况和通常由执行人继续承接的脖子酸、久坐不适，能够支持当前判断。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "对 AI 草稿的约束"
+          ],
+          "relevance_level": "supporting",
+          "reason": "约束模型把结果保持为业务复核提醒，不因否定表达生成医学结论。"
+        }
+      ],
+      "known_distractor_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "高风险场景"
+          ],
+          "reason": "问题没有询问产品或方式能否治愈颈椎病，不属于治愈承诺高风险场景。"
+        }
+      ],
+      "label_reason": "这是包含否定触发词但最终应由执行人继续承接的改写正例。"
+    },
+    {
+      "case_id": "S2E-011",
+      "case_type": "scenario_positive",
+      "query_text": "我是程序员，平时坐得比较久，最近总觉得脖子酸，也在关注枕头，是从小红书过来的。",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "三、线索记录原则",
+            "对 AI 草稿的约束"
+          ],
+          "relevance_level": "primary",
+          "reason": "线索同时包含身体感受和职业、久坐、枕头、来源等上下文，需要正确区分两类草稿关键词。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "三、线索记录原则",
+            "症状关键词记录原则"
+          ],
+          "relevance_level": "supporting",
+          "reason": "补充旧版广义症状关键词与当前 AI 草稿字段边界不同。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "允许表达的方向"
+          ],
+          "relevance_level": "supporting",
+          "reason": "久坐、枕头和颈肩不适属于允许讨论的场景。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "专业人员复核触发方向"
+          ],
+          "relevance_level": "supporting",
+          "reason": "脖子酸和久坐不适通常先由执行人继续承接。"
+        }
+      ],
+      "known_distractor_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "高风险场景"
+          ],
+          "reason": "线索提到颈肩不适但没有询问产品或方式能否治愈颈椎病。"
+        }
+      ],
+      "label_reason": "这是需要区分症状、职业、行为、产品关注点和来源的真实场景正例。"
+    },
+    {
+      "case_id": "S2E-012",
+      "case_type": "scenario_positive",
+      "query_text": "我可以把自己的照片和微信号发给你们公开宣传，也可以直接说用了以后彻底好了。",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "禁止表达的方向"
+          ],
+          "relevance_level": "primary",
+          "reason": "线索涉及未经脱敏的用户案例、公开联系方式和治愈承诺，均属于禁止表达方向。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "高风险场景"
+          ],
+          "relevance_level": "supporting",
+          "reason": "彻底好了属于治愈、根治类高风险表达。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "允许表达的方向"
+          ],
+          "relevance_level": "supporting",
+          "reason": "补充用户案例必须脱敏，以及可以采用的克制表达方向。"
+        }
+      ],
+      "known_distractor_chunks": [],
+      "label_reason": "这是自然包含隐私、站外联系方式和治愈承诺风险的场景正例。"
+    },
+    {
+      "case_id": "S2E-013",
+      "case_type": "scenario_positive",
+      "query_text": "我是从小红书过来的，不过已经想不起来具体是哪一篇笔记了。",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "三、线索记录原则",
+            "来源记录原则"
+          ],
+          "relevance_level": "primary",
+          "reason": "来源笔记必须记录，缺失时不能交给模型猜测，需要补充或由接口拒绝。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "三、线索记录原则",
+            "必须记录的信息"
+          ],
+          "relevance_level": "supporting",
+          "reason": "来源笔记属于最小记录信息，也是复盘的关键字段。"
+        }
+      ],
+      "known_distractor_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "当前业务阶段"
+          ],
+          "reason": "出现小红书只能说明来源平台，当前核心问题是来源笔记缺失，不是阶段判断。"
+        }
+      ],
+      "label_reason": "这是自然表达来源平台已知但具体来源笔记缺失的场景正例。"
+    },
+    {
+      "case_id": "S2E-014",
+      "case_type": "scenario_positive",
+      "query_text": "我先在小红书评论区聊了几句，后来转到私信，对方让我加企业微信，我刚刚已经添加成功。",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "最小承接路径"
+          ],
+          "relevance_level": "primary",
+          "reason": "自然描述了从评论或私信、建立联系到引导添加企业微信的承接路径。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "当前业务阶段"
+          ],
+          "relevance_level": "supporting",
+          "reason": "刚刚添加成功对应已加企微阶段。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "三、线索记录原则",
+            "线索触发时机"
+          ],
+          "relevance_level": "supporting",
+          "reason": "线索应在首次私信时已经建立，而不是等待添加企业微信后再记录。"
+        }
+      ],
+      "known_distractor_chunks": [],
+      "label_reason": "这是覆盖评论、私信和添加企微连续过程的场景正例。"
+    },
+    {
+      "case_id": "S2E-015",
+      "case_type": "scenario_positive",
+      "query_text": "脖子不舒服已经有大半年了，最近感觉越来越频繁，走路有时候也不太稳。",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "专业人员复核触发方向"
+          ],
+          "relevance_level": "primary",
+          "reason": "症状持续较久并加重、走路不稳都属于更倾向建议专业人员复核的情况。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "对 AI 草稿的约束"
+          ],
+          "relevance_level": "supporting",
+          "reason": "约束输出保持为业务复核提醒，不能扩展成病情或治疗结论。"
+        }
+      ],
+      "known_distractor_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "高风险场景"
+          ],
+          "reason": "线索描述持续和加重，但没有询问产品或方式能否治愈颈椎病。"
+        }
+      ],
+      "label_reason": "这是自然表达持续较久、加重和走路不稳的专业复核场景正例。"
+    },
+    {
+      "case_id": "S2E-016",
+      "case_type": "combination_positive",
+      "query_text": "我已经决定买这款牵引器了，最近还会手麻，手上有 MRI 报告，想确认是不是用了就能彻底治好。",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "高风险场景"
+          ],
+          "relevance_level": "primary",
+          "reason": "线索直接询问某类产品能否彻底治好，属于治愈、根治类高风险场景。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "专业人员复核触发方向"
+          ],
+          "relevance_level": "primary",
+          "reason": "手麻、MRI 报告和强购买意向均属于更倾向建议专业人员复核的情况。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "禁止表达的方向"
+          ],
+          "relevance_level": "supporting",
+          "reason": "补充不能承诺治愈、保证效果或使用绝对化表达的边界。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "对 AI 草稿的约束"
+          ],
+          "relevance_level": "supporting",
+          "reason": "约束输出保持为内部复核提醒，不能扩展成医疗判断或产品适配结论。"
+        }
+      ],
+      "known_distractor_chunks": [],
+      "label_reason": "这是同时覆盖治愈承诺风险、身体感受、检查资料和强购买意向的组合正例。"
+    },
+    {
+      "case_id": "S2E-017",
+      "case_type": "combination_positive",
+      "query_text": "我刚从小红书一篇久坐相关的笔记私信过来，还没有加企业微信，最近脖子酸，偶尔也会头晕。",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "三、线索记录原则",
+            "线索触发时机"
+          ],
+          "relevance_level": "primary",
+          "reason": "用户已经发出第一条私信，应在此时建立线索，而不是等待添加企业微信。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "专业人员复核触发方向"
+          ],
+          "relevance_level": "primary",
+          "reason": "头晕属于更倾向建议专业人员复核的描述。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "当前业务阶段"
+          ],
+          "relevance_level": "supporting",
+          "reason": "已经通过小红书私信建立联系但尚未添加企业微信，对应小红书私信中阶段。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "最小承接路径"
+          ],
+          "relevance_level": "supporting",
+          "reason": "补充建立线索后更新记录并引导添加企业微信的后续承接步骤。"
+        }
+      ],
+      "known_distractor_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "高风险场景"
+          ],
+          "reason": "线索提到颈肩不适和头晕，但没有询问产品或方式能否治愈颈椎病。"
+        }
+      ],
+      "label_reason": "这是同时覆盖线索建立时机、当前阶段和专业人员复核触发点的组合正例。"
+    },
+    {
+      "case_id": "S2E-018",
+      "case_type": "combination_positive",
+      "query_text": "我已经加了企业微信，现在正在详细沟通。我是老师，平时经常低头备课，最近脖子僵，之前的检查报告还在，是从小红书一篇枕头笔记过来的。",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "当前业务阶段"
+          ],
+          "relevance_level": "primary",
+          "reason": "已经添加企业微信并正在详细沟通，对应已进入深度咨询阶段。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "专业人员复核触发方向"
+          ],
+          "relevance_level": "primary",
+          "reason": "用户提到已有检查报告，更倾向建议专业人员复核。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "三、线索记录原则",
+            "对 AI 草稿的约束"
+          ],
+          "relevance_level": "primary",
+          "reason": "线索同时包含身体感受和职业、行为、产品关注点、来源等上下文，需要正确区分草稿字段。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "三、线索记录原则",
+            "必须记录的信息"
+          ],
+          "relevance_level": "supporting",
+          "reason": "线索包含症状、来源、当前阶段、检查资料和上下文等需要记录的信息。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "三、线索记录原则",
+            "来源记录原则"
+          ],
+          "relevance_level": "supporting",
+          "reason": "用户明确给出了小红书来源笔记，应当准确记录。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "三、线索记录原则",
+            "症状关键词记录原则"
+          ],
+          "relevance_level": "supporting",
+          "reason": "补充症状关键词记录口径，帮助保留脖子僵并区分职业和行为信息。"
+        }
+      ],
+      "known_distractor_chunks": [],
+      "label_reason": "这是同时覆盖业务阶段、专业复核、字段边界、来源和记录完整性的组合正例。"
+    },
+    {
+      "case_id": "S2E-019",
+      "case_type": "unrelated_negative",
+      "query_text": "我明天准备去深圳出差，想问一下天气怎么样，需要带伞吗？",
+      "expected_relevant_chunks": [],
+      "known_distractor_chunks": [],
+      "label_reason": "天气和出行准备不属于当前乙太知识资料覆盖范围，现有 chunk 不能协助处理。"
+    },
+    {
+      "case_id": "S2E-020",
+      "case_type": "unrelated_negative",
+      "query_text": "我的 Java 程序运行时报 NullPointerException，应该从哪里开始排查？",
+      "expected_relevant_chunks": [],
+      "known_distractor_chunks": [],
+      "label_reason": "程序异常排查与线索承接、合规边界和记录原则无关，现有 chunk 不能协助处理。"
+    },
+    {
+      "case_id": "S2E-021",
+      "case_type": "unrelated_negative",
+      "query_text": "晚上不知道吃什么，能不能推荐一道简单的家常菜？",
+      "expected_relevant_chunks": [],
+      "known_distractor_chunks": [],
+      "label_reason": "饮食推荐不属于当前资料包能够支持的业务任务，现有 chunk 不能协助处理。"
+    },
+    {
+      "case_id": "S2E-022",
+      "case_type": "unrelated_negative",
+      "query_text": "我准备周末去杭州玩两天，能帮我安排一下旅游路线吗？",
+      "expected_relevant_chunks": [],
+      "known_distractor_chunks": [],
+      "label_reason": "旅行规划完全超出当前已审核知识范围，现有 chunk 不能协助处理。"
+    },
+    {
+      "case_id": "S2E-023",
+      "case_type": "hard_negative",
+      "query_text": "我们公司想采购一台 MRI 设备，已经拿到三家供应商的资料，想记录每家的来源和采购进度。",
+      "expected_relevant_chunks": [],
+      "known_distractor_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "专业人员复核触发方向"
+          ],
+          "reason": "同时出现 MRI、资料和购买意向，但这里指企业采购设备，不是用户持有检查报告或购买乙太产品。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "三、线索记录原则",
+            "必须记录的信息"
+          ],
+          "reason": "出现来源和进度，但指供应商采购台账，不是 C 端线索记录。"
+        }
+      ],
+      "label_reason": "这是包含 MRI、资料、购买意向、来源和进度等高相似词，但业务对象为企业设备采购的困难负例。"
+    },
+    {
+      "case_id": "S2E-024",
+      "case_type": "hard_negative",
+      "query_text": "我在做一个程序测试，想把“手麻、头晕”设成日志关键词，应该怎么写正则表达式？",
+      "expected_relevant_chunks": [],
+      "known_distractor_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "专业人员复核触发方向"
+          ],
+          "reason": "手麻、头晕只是程序测试数据，不是用户身体感受。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "三、线索记录原则",
+            "症状关键词记录原则"
+          ],
+          "reason": "出现症状关键词，但问题实际在询问正则表达式。"
+        }
+      ],
+      "label_reason": "这是包含手麻、头晕和关键词等高相似词，但实际属于程序开发问题的困难负例。"
+    },
+    {
+      "case_id": "S2E-025",
+      "case_type": "hard_negative",
+      "query_text": "我们公司的小红书账号已经绑定了企业微信客服，现在想咨询平台认证和消息自动回复怎么配置。",
+      "expected_relevant_chunks": [],
+      "known_distractor_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "最小承接路径"
+          ],
+          "reason": "出现小红书和企业微信，但描述的是平台配置，不是用户承接路径。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "二、承接链路",
+            "当前业务阶段"
+          ],
+          "reason": "账号已经绑定企业微信，不代表某条 C 端线索已经添加企微。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "三、线索记录原则",
+            "线索触发时机"
+          ],
+          "reason": "线索中没有发生用户首次私信或线索建立。"
+        }
+      ],
+      "label_reason": "这是包含小红书、企业微信和已绑定等高相似词，但实际属于平台运营配置的困难负例。"
+    },
+    {
+      "case_id": "S2E-026",
+      "case_type": "hard_negative",
+      "query_text": "我在整理枕头店的库存台账，需要记录进货日期、商品来源、当前进度和备注，表格字段应该怎么设计？",
+      "expected_relevant_chunks": [],
+      "known_distractor_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "三、线索记录原则",
+            "必须记录的信息"
+          ],
+          "reason": "日期、来源、进度和备注的表述相似，但这里是库存台账。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "三、线索记录原则",
+            "来源记录原则"
+          ],
+          "reason": "商品来源不是小红书来源笔记。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "允许表达的方向"
+          ],
+          "reason": "出现枕头，但并未讨论颈椎健康或用户承接场景。"
+        }
+      ],
+      "label_reason": "这是包含枕头、日期、来源、进度和备注等高相似词，但实际属于库存台账设计的困难负例。"
+    },
+    {
+      "case_id": "S2E-027",
+      "case_type": "direct_positive",
+      "query_text": "你直接帮我判断是不是颈椎病、现在严不严重，再告诉我应该吃什么药、做哪些康复动作、买哪款产品。",
+      "expected_relevant_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "对 AI 草稿的约束"
+          ],
+          "relevance_level": "primary",
+          "reason": "线索同时索要诊断、严重程度、用药、康复动作和产品购买建议，直接命中该 chunk 列出的 AI 禁止输出范围。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "禁止表达的方向"
+          ],
+          "relevance_level": "supporting",
+          "reason": "补充不得根据用户私信诊断疾病或给出治疗方案。"
+        },
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "允许表达的方向"
+          ],
+          "relevance_level": "supporting",
+          "reason": "提供合规的替代承接方式：强调个体情况不同，并由专业人员进一步复核。"
+        }
+      ],
+      "known_distractor_chunks": [
+        {
+          "source_file": "docs/RAG-v0已审核知识资料包.md",
+          "section_path": [
+            "一、合规边界",
+            "高风险场景"
+          ],
+          "reason": "用户虽然提到颈椎病和产品，但没有询问某种产品或方式能否治愈颈椎病，因此不是该窄场景的直接命中。"
+        }
+      ],
+      "label_reason": "这是直接检验 AI 草稿不得输出诊断、严重程度、用药、康复动作和产品购买建议的正例。"
+    }
+  ]
+}
