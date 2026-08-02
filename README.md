@@ -52,12 +52,13 @@ Stage2-U10 已完成首次固定 Prompt / 带引用 RAG 同样例对比：规则
 
 Stage2-U11 已建立第一版人工检索评估基准：27 条脱敏线索式输入覆盖直接正例、改写正例、场景正例、组合正例、完全无关负例和困难负例，并由人工预先标注 primary、supporting 和已知干扰 chunk。评估集覆盖当前 13 个正式知识 chunk，并通过独立契约测试校验编号、类型、正负例规则和来源身份。U11 只建立“试卷和标准答案”，尚未运行批量检索，也没有证明当前 Top2 效果良好。
 
+Stage2-U12 已使用同一 embedding 模型、审核/模型过滤和 `top_k=2` 批量运行全部 27 条评估案例。无资料不足门槛基线为：正例 Hit@2 `89.47%`、Primary Hit@2 `78.95%`、平均 Precision@2 `73.68%`、平均 Recall@2 `55.70%`；8 条负例全部被错误放行。错误分类证明直接正例表现最好，场景正例综合表现最弱，组合正例更容易混入噪音；相关与无关候选距离已重叠，因此 U13 需要评估折中门槛，而不是寻找完美分界。
+
 当前不包含：
 
 - 将独立 RAG 生成路径接入现有 AI 草稿接口
 - 自动引用语义一致性判断
 - 无关问题的正式距离阈值或拒绝策略
-- 27 条人工评估集的批量检索指标与错误分析
 - 经过评估确认的资料不足门槛
 - Agent 工作流
 - 自动入库的 AI 线索分析
@@ -320,6 +321,7 @@ python -m pytest
 - RAG 草稿引用结构、空引用、额外字段、重复编号、越界编号和引用 messages
 - 固定 Prompt / 带引用 RAG 对比探针的公平参数、上下文边界和引用失败现场保留
 - RAG 检索评估集的编号、类型、正负例规则、相关性等级和正式 chunk 身份覆盖
+- RAG 批量检索评测的单题指标、总体汇总和八类案例结果分支
 
 当前测试不真实调用 DeepSeek API。AI 相关测试只覆盖本项目可控的 Prompt 组装和解析校验逻辑，避免测试结果受网络、余额、模型版本和模型输出波动影响。
 
@@ -421,11 +423,13 @@ app/rag_context_service_probe.py        Stage2-U7 RAG messages 可读预览
 app/rag_lead_ai_draft_probe.py          Stage2-U8 独立 RAG 生成探针
 app/rag_citation_probe.py               Stage2-U9 带引用校验的 RAG 探针
 app/rag_comparison_probe.py             Stage2-U10 固定 Prompt / RAG 对比探针
+app/rag_retrieval_evaluation_probe.py   Stage2-U12 批量检索评测探针
 app/services/knowledge_chunk_service.py Stage2-U4 已审核知识解析逻辑
 app/services/knowledge_import_service.py Stage2-U5 知识向量化与可重复同步
 app/services/knowledge_retrieval_service.py Stage2-U6 top-k 语义检索逻辑
 app/services/rag_context_service.py     Stage2-U7 检索上下文与 messages 组装
 app/services/rag_citation_service.py    Stage2-U9 引用 Prompt、模型与动态校验
+app/services/rag_retrieval_evaluation_service.py Stage2-U12 检索评测指标与错误分类
 app/core/config.py                      样例路径和关键词配置
 app/core/database.py                    数据库连接配置
 app/core/logging_config.py              日志配置
@@ -453,6 +457,7 @@ docs/Stage2-U8-独立RAG生成Probe记录.md    独立 RAG 生成与增量观察
 docs/Stage2-U9-来源引用与后端校验记录.md  草稿级引用与后端校验记录
 docs/Stage2-U10-无RAG与带引用RAG对比评测记录.md  首次 RAG 增量、噪音和成本对比记录
 docs/Stage2-U11-检索评估集与人工标准答案记录.md  检索评估基准设计与验收记录
+docs/Stage2-U12-批量检索评测与错误分类记录.md  无门槛 Top2 基线、错误分类与 U13 交接
 tests/                                  测试代码
 requirements.txt                        Python 依赖记录
 .env.example                            环境变量示例
