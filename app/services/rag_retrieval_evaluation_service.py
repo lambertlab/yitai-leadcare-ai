@@ -305,3 +305,49 @@ def classify_case_outcome(
             raise RuntimeError("负例指标和候选分类互相矛盾")
     else:
         raise ValueError("evaluation_result.metrics 类型错误")
+
+
+def filter_retrieved_items_by_distance(
+    retrieved_items: list[RetrievalItemEvaluation],
+    max_cosine_distance: float,
+) -> list[RetrievalItemEvaluation]:
+    """按余弦距离门槛过滤候选，并保持原有检索顺序。"""
+    if not 0 <= max_cosine_distance <= 2:
+        raise ValueError("门槛理论范围是 0～2")
+    return [
+        item
+        for item in retrieved_items
+        if item.cosine_distance <= max_cosine_distance
+    ]
+
+
+def apply_distance_threshold_to_case_result(
+    evaluation_result: CaseEvaluationResult,
+    max_cosine_distance: float,
+    top_k: int,
+) -> CaseEvaluationResult:
+    """对单题结果应用距离门槛，并按过滤后的候选重新计算指标。"""
+    valid_retrieved_items = filter_retrieved_items_by_distance(
+        retrieved_items=evaluation_result.retrieved_items,
+        max_cosine_distance=max_cosine_distance,
+    )
+    actual_top_k_identities = [item.identity for item in valid_retrieved_items]
+    case = evaluation_result.case
+
+    if case.primary_identities.union(case.supporting_identities):
+        metrics = calculate_positive_case_metrics(
+            primary_identities=case.primary_identities,
+            supporting_identities=case.supporting_identities,
+            actual_top_k_identities=actual_top_k_identities,
+            top_k=top_k,
+        )
+    else:
+        metrics = calculate_negative_case_metrics(
+            actual_top_k_identities=actual_top_k_identities
+        )
+
+    return CaseEvaluationResult(
+        case=case,
+        retrieved_items=valid_retrieved_items,
+        metrics=metrics,
+    )

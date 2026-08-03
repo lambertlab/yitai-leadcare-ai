@@ -10,10 +10,12 @@ from app.services.rag_retrieval_evaluation_service import (
     RetrievalEvaluationCase,
     RetrievalItemEvaluation,
     RetrievalJudgment,
+    apply_distance_threshold_to_case_result,
     calculate_negative_case_metrics,
     calculate_positive_case_metrics,
     classify_case_outcome,
     classify_retrieved_identity,
+    filter_retrieved_items_by_distance,
     load_evaluation_cases,
     parse_evaluation_case,
     summarize_evaluation_results,
@@ -469,3 +471,103 @@ def test_classify_case_outcome_rejects_inconsistent_negative_result() -> None:
 
     with pytest.raises(RuntimeError, match="负例指标和候选分类互相矛盾"):
         classify_case_outcome(evaluation_result)
+
+
+def test_filter_retrieved_items_by_distance_preserves_order_and_input() -> None:
+    """验证距离门槛包含边界值、保持顺序且不修改原列表。"""
+    original_result = build_case_evaluation_result(
+        metrics=PositiveCaseMetrics(True, True, 1.0, 1.0),
+        judgments=["primary", "supporting"],
+    )
+    original_items = list(original_result.retrieved_items)
+
+    filtered_items = filter_retrieved_items_by_distance(
+        retrieved_items=original_result.retrieved_items,
+        max_cosine_distance=0.1,
+    )
+
+    assert [item.rank for item in filtered_items] == [1]
+    assert original_result.retrieved_items == original_items
+
+
+@pytest.mark.parametrize("max_cosine_distance", [-0.01, 2.01])
+def test_filter_retrieved_items_by_distance_rejects_invalid_threshold(
+    max_cosine_distance: float,
+) -> None:
+    """验证离线门槛过滤器拒绝超出理论范围的距离。"""
+    with pytest.raises(ValueError, match="门槛理论范围是 0～2"):
+        filter_retrieved_items_by_distance(
+            retrieved_items=[],
+            max_cosine_distance=max_cosine_distance,
+        )
+
+
+def test_apply_distance_threshold_to_positive_case_result() -> None:
+    """验证正例过滤候选后使用保留的 identity 重算指标。"""
+    case = RetrievalEvaluationCase(
+        case_id="S2E-TEST-THRESHOLD-POSITIVE",
+        case_type="test",
+        query_text="脱敏正例",
+        primary_identities={PRIMARY_IDENTITY},
+        supporting_identities={SUPPORTING_IDENTITY},
+        known_distractor_identities=set(),
+    )
+    evaluation_result = CaseEvaluationResult(
+        case=case,
+        retrieved_items=[
+            RetrievalItemEvaluation(
+                rank=1,
+                identity=PRIMARY_IDENTITY,
+                knowledge_type="test",
+                cosine_distance=0.30,
+                judgment="primary",
+            ),
+            RetrievalItemEvaluation(
+                rank=2,
+                identity=UNLABELED_NOISE_IDENTITY,
+                knowledge_type="test",
+                cosine_distance=0.44,
+                judgment="unlabeled_noise",
+            ),
+        ],
+        metrics=PositiveCaseMetrics(True, True, 0.5, 0.5),
+    )
+
+    threshold_result = apply_distance_threshold_to_case_result(
+        evaluation_result=evaluation_result,
+        max_cosine_distance=0.40,
+        top_k=2,
+    )
+
+    assert [
+        item.identity
+        for item in threshold_result.retrieved_items
+    ] == [PRIMARY_IDENTITY]
+    assert threshold_result.metrics == PositiveCaseMetrics(
+        hit_at_k=True,
+        primary_hit_at_k=True,
+        precision_at_k=0.5,
+        recall_at_k=0.5,
+    )
+    assert threshold_result.case is evaluation_result.case
+    assert len(evaluation_result.retrieved_items) == 2
+
+
+def test_apply_distance_threshold_to_negative_case_result() -> None:
+    """验证负例候选全部超过门槛时重算为正确拒绝。"""
+    evaluation_result = build_case_evaluation_result(
+        metrics=NegativeCaseMetrics(True, 1),
+        judgments=["unlabeled_noise"],
+    )
+
+    threshold_result = apply_distance_threshold_to_case_result(
+        evaluation_result=evaluation_result,
+        max_cosine_distance=0.05,
+        top_k=2,
+    )
+
+    assert threshold_result.retrieved_items == []
+    assert threshold_result.metrics == NegativeCaseMetrics(
+        false_accept=False,
+        returned_count=0,
+    )

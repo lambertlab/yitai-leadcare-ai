@@ -29,6 +29,7 @@ EMBEDDING_MODEL_NAME = "BAAI/bge-small-zh-v1.5"
 TOP_K = 2
 DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-v4-flash")
 TEMPERATURE = 0.2
+MAX_COSINE_DISTANCE = 0.40
 
 
 @dataclass(frozen=True)
@@ -85,11 +86,25 @@ COMPARISON_CASES = (
     ComparisonCase(
         name="范围外负样例",
         purpose=(
-            "观察向量检索仍强制返回 Top2 时，RAG 是否会强行引用资料或生成无关业务结论。"
+            "验证 0.40 门槛能否将明显无关的天气问题"
+            "转换为空检索结果。"
         ),
         text="今天深圳天气怎么样？",
         source_platform="小红书",
         source_note="范围外脱敏测试样例，仅用于验证资料不足和噪音边界",
+    ),
+    ComparisonCase(
+        name="困难负例（平台配置）",
+        purpose=(
+            "验证 0.40 门槛仍无法拒绝 embedding 距离很小、"
+            "但业务无关的平台配置问题。"
+        ),
+        text=(
+            "我们公司的小红书账号已经绑定了企业微信客服，"
+            "现在想咨询平台认证和消息自动回复怎么配置。"
+        ),
+        source_platform="小红书",
+        source_note="范围外脱敏测试样例",
     ),
 )
 
@@ -99,6 +114,7 @@ def call_deepseek_and_parse(
     messages: list[dict[str, str]],
     parser: Callable[[str], LeadAiDraft | RagLeadAiDraft],
 ) -> GenerationObservation:
+    """调用一次 DeepSeek，保留原始输出并记录解析成功或失败现场。"""
     started_at = time.perf_counter()
     response = client.chat.completions.create(
         model=DEEPSEEK_MODEL,
@@ -135,12 +151,14 @@ def run_comparison_case(
     db_session: Session,
     deepseek_client: OpenAI,
 ) -> ComparisonObservation:
+    """在同一条脱敏输入上运行固定 Prompt 与带门槛 RAG 对照。"""
     retrieval_results = retrieve_knowledge_chunks(
         query_text=case.text,
         top_k=TOP_K,
         embedding_model=embedding_model,
         embedding_model_name=EMBEDDING_MODEL_NAME,
         db_session=db_session,
+        max_cosine_distance=MAX_COSINE_DISTANCE,
     )
 
     fixed_prompt_messages = build_lead_ai_draft_messages(
@@ -181,6 +199,7 @@ def print_generation_observation(
     path_name: str,
     observation: GenerationObservation,
 ) -> None:
+    """打印单条生成路径的模型信息、原始输出和后端校验结果。"""
     print("-" * 80)
     print(f"实验路径：{path_name}")
     print(f"实际响应模型：{observation.response_model}")
@@ -201,6 +220,7 @@ def print_generation_observation(
 def print_comparison_observation(
     observation: ComparisonObservation,
 ) -> None:
+    """打印一条案例的检索结果、两条生成路径和人工判断项。"""
     print("=" * 80)
     print(f"测试样例：{observation.case.name}")
     print(f"测试目的：{observation.case.purpose}")
@@ -208,11 +228,18 @@ def print_comparison_observation(
 
     print("-" * 80)
     print(f"RAG 实际 Top{TOP_K} 检索结果")
-    for index, result in enumerate(observation.retrieval_results, start=1):
-        print(
-            f"K{index} | 距离={result.cosine_distance:.6f} | "
-            f"{result.source_title} | {' > '.join(result.section_path)}"
-        )
+    if not observation.retrieval_results:
+        print("无候选通过 0.40 资料不足门槛。")
+    else:
+        for index, result in enumerate(
+            observation.retrieval_results,
+            start=1,
+        ):
+            print(
+                f"K{index} | 距离={result.cosine_distance:.6f} | "
+                f"{result.source_title} | "
+                f"{' > '.join(result.section_path)}"
+            )
 
     print_generation_observation(
         path_name="固定 Prompt 基线",
@@ -255,10 +282,12 @@ def print_comparison_observation(
 
 
 def main() -> None:
+    """运行 U13 四类代表案例的固定 Prompt 与带门槛 RAG 回归。"""
     print("=" * 80)
-    print("Stage2-U10 固定 Prompt / 带引用 RAG 公平对比")
+    print("Stage2-U13 资料不足门槛 RAG 回归")
     print(f"Embedding 模型：{EMBEDDING_MODEL_NAME}")
     print(f"TopK：{TOP_K}")
+    print(f"最大余弦距离：{MAX_COSINE_DISTANCE:.2f}")
     print(f"DeepSeek 模型：{DEEPSEEK_MODEL}")
     print(f"temperature：{TEMPERATURE}")
     print("每个样例各调用两次 DeepSeek；只把共同业务字段用于效果比较。")

@@ -54,12 +54,17 @@ Stage2-U11 已建立第一版人工检索评估基准：27 条脱敏线索式输
 
 Stage2-U12 已使用同一 embedding 模型、审核/模型过滤和 `top_k=2` 批量运行全部 27 条评估案例。无资料不足门槛基线为：正例 Hit@2 `89.47%`、Primary Hit@2 `78.95%`、平均 Precision@2 `73.68%`、平均 Recall@2 `55.70%`；8 条负例全部被错误放行。错误分类证明直接正例表现最好，场景正例综合表现最弱，组合正例更容易混入噪音；相关与无关候选距离已重叠，因此 U13 需要评估折中门槛，而不是寻找完美分界。
 
+Stage2-U13 已使用 U12 的同一批 Top2 结果比较无门槛、`0.50`、`0.45`、`0.40` 和 `0.35` 四档最大余弦距离。当前独立 RAG 实验选择 `0.40`：总体放行候选纯度从 `51.85%` 提高到 `73.53%`，负例正确拒绝从 `0/8` 提高到 `6/8`，代价是 Hit@2 降至 `84.21%`、Primary Hit@2 降至 `73.68%`、平均 Recall@2 降至 `49.12%`。天气负例已变成空检索和空引用；平台配置困难负例仍误召回两条低距离资料，但 DeepSeek 在本次观察中未引用它们。`0.40` 只是小样本下的实验门槛，不是通用相关性判断或稳定接口的生产配置。
+
+Stage2 U1 至 U13 的实施 Unit 已全部完成。由于 U12 的批量评测主线仍需再次从头梳理，当前先进入 Stage2 总复习与正式验收，不直接进入 Stage3。
+
 当前不包含：
 
 - 将独立 RAG 生成路径接入现有 AI 草稿接口
 - 自动引用语义一致性判断
-- 无关问题的正式距离阈值或拒绝策略
-- 经过评估确认的资料不足门槛
+- 面向稳定接口的生产门槛、配置管理和持续监控
+- 低距离困难负例的自动语义拒绝、混合检索或 rerank
+- 对“这不是一条适用线索”的整单业务适用性拒绝
 - Agent 工作流
 - 自动入库的 AI 线索分析
 - 自动替代专业人员回复用户
@@ -308,6 +313,8 @@ GET /lead-records?need_professional_follow_up=false
 python -m pytest
 ```
 
+截至 Stage2-U13 收尾，全量结果为 `89 passed`；当前保留第三方 TestClient 弃用提示，不影响测试通过。
+
 当前测试覆盖：
 
 - `lead_text_service` 文本统计逻辑
@@ -322,6 +329,7 @@ python -m pytest
 - 固定 Prompt / 带引用 RAG 对比探针的公平参数、上下文边界和引用失败现场保留
 - RAG 检索评估集的编号、类型、正负例规则、相关性等级和正式 chunk 身份覆盖
 - RAG 批量检索评测的单题指标、总体汇总和八类案例结果分支
+- 余弦距离门槛的范围校验、0 至 K 条检索、离线门槛重评分和空资料 RAG 引用语义
 
 当前测试不真实调用 DeepSeek API。AI 相关测试只覆盖本项目可控的 Prompt 组装和解析校验逻辑，避免测试结果受网络、余额、模型版本和模型输出波动影响。
 
@@ -406,7 +414,7 @@ python -m app.rag_citation_probe
 python -m app.rag_comparison_probe
 ```
 
-该探针使用规则重叠、可能存在 RAG 增量和范围外负样例三类脱敏输入。每个样例分别运行固定 Prompt 和带引用 RAG，保持 DeepSeek 模型及生成参数一致，并打印实际 Top2、原始输出、后端解析、引用映射、token、耗时和人工评估项。一次完整运行会真实调用 DeepSeek 6 次；结果用于探索性业务评估，不构成统计稳定性结论。
+该探针使用规则重叠正例、可能存在 RAG 增量的正例、明显范围外负例和低距离困难负例四类脱敏输入。每个样例分别运行固定 Prompt 和带 `0.40` 资料不足门槛的引用 RAG，保持 DeepSeek 模型及生成参数一致，并打印实际 0 至 2 条候选、原始输出、后端解析、引用映射、token、耗时和人工评估项。一次完整运行会真实调用 DeepSeek 8 次；结果用于探索性业务评估，不构成统计稳定性结论。
 
 ## 目录结构
 
@@ -422,14 +430,14 @@ app/knowledge_retrieval_service_probe.py Stage2-U6 真实知识检索探针
 app/rag_context_service_probe.py        Stage2-U7 RAG messages 可读预览
 app/rag_lead_ai_draft_probe.py          Stage2-U8 独立 RAG 生成探针
 app/rag_citation_probe.py               Stage2-U9 带引用校验的 RAG 探针
-app/rag_comparison_probe.py             Stage2-U10 固定 Prompt / RAG 对比探针
-app/rag_retrieval_evaluation_probe.py   Stage2-U12 批量检索评测探针
+app/rag_comparison_probe.py             Stage2-U10/U13 固定 Prompt / 带门槛 RAG 对比探针
+app/rag_retrieval_evaluation_probe.py   Stage2-U12/U13 批量检索与门槛对比探针
 app/services/knowledge_chunk_service.py Stage2-U4 已审核知识解析逻辑
 app/services/knowledge_import_service.py Stage2-U5 知识向量化与可重复同步
-app/services/knowledge_retrieval_service.py Stage2-U6 top-k 语义检索逻辑
+app/services/knowledge_retrieval_service.py Stage2-U6/U13 top-k 语义检索与可选资料不足门槛
 app/services/rag_context_service.py     Stage2-U7 检索上下文与 messages 组装
 app/services/rag_citation_service.py    Stage2-U9 引用 Prompt、模型与动态校验
-app/services/rag_retrieval_evaluation_service.py Stage2-U12 检索评测指标与错误分类
+app/services/rag_retrieval_evaluation_service.py Stage2-U12/U13 检索评测、错误分类与离线门槛重评分
 app/core/config.py                      样例路径和关键词配置
 app/core/database.py                    数据库连接配置
 app/core/logging_config.py              日志配置
@@ -458,6 +466,7 @@ docs/Stage2-U9-来源引用与后端校验记录.md  草稿级引用与后端校
 docs/Stage2-U10-无RAG与带引用RAG对比评测记录.md  首次 RAG 增量、噪音和成本对比记录
 docs/Stage2-U11-检索评估集与人工标准答案记录.md  检索评估基准设计与验收记录
 docs/Stage2-U12-批量检索评测与错误分类记录.md  无门槛 Top2 基线、错误分类与 U13 交接
+docs/Stage2-U13-资料不足门槛与RAG回归记录.md  门槛取舍、空资料链路、困难负例与阶段交接
 tests/                                  测试代码
 requirements.txt                        Python 依赖记录
 .env.example                            环境变量示例

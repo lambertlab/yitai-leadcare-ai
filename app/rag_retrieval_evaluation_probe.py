@@ -11,6 +11,7 @@ from app.services.rag_retrieval_evaluation_service import (
     NegativeCaseMetrics,
     PositiveCaseMetrics,
     RetrievalItemEvaluation,
+    apply_distance_threshold_to_case_result,
     calculate_negative_case_metrics,
     calculate_positive_case_metrics,
     classify_case_outcome,
@@ -25,6 +26,7 @@ EVALUATION_DATASET_PATH = (
     PROJECT_ROOT / "data/Stage2-RAG检索评估集-v0.json"
 )
 TOP_K = 2
+MAX_COSINE_DISTANCE_CANDIDATES = [0.50, 0.45, 0.40, 0.35]
 
 
 def evaluate_case(
@@ -225,6 +227,109 @@ def main() -> None:
     )
     print(f"无关候选总数：{irrelevant_item_count}")
 
+    baseline_retrieved_item_count = sum(
+        len(result.retrieved_items)
+        for result in case_evaluation_results
+    )
+    baseline_relevant_item_count = (
+        baseline_retrieved_item_count - irrelevant_item_count
+    )
+    baseline_accepted_candidate_purity = (
+        baseline_relevant_item_count / baseline_retrieved_item_count
+    )
+
+    print("=" * 80)
+    print("U13 资料不足门槛对比")
+    print("无门槛基线")
+    print(f"放行候选数：{baseline_retrieved_item_count}")
+    print(f"相关放行数：{baseline_relevant_item_count}")
+    print(
+        "总体放行候选纯度："
+        f"{baseline_accepted_candidate_purity:.2%}"
+    )
+    print(
+        "负例正确拒绝："
+        f"{summary.negative_case_count - summary.false_accept_case_count}/"
+        f"{summary.negative_case_count} "
+        f"({1 - summary.false_accept_rate:.2%})"
+    )
+
+    for max_cosine_distance in MAX_COSINE_DISTANCE_CANDIDATES:
+        valid_retrieved_items: list[RetrievalItemEvaluation] = []
+        threshold_metrics: list[
+            PositiveCaseMetrics | NegativeCaseMetrics
+        ] = []
+
+        for result in case_evaluation_results:
+            valid_result = apply_distance_threshold_to_case_result(
+                evaluation_result=result,
+                max_cosine_distance=max_cosine_distance,
+                top_k=TOP_K,
+            )
+            valid_retrieved_items.extend(valid_result.retrieved_items)
+            threshold_metrics.append(valid_result.metrics)
+
+        if valid_retrieved_items:
+            relevant_retrieved_item_count = len([
+                item
+                for item in valid_retrieved_items
+                if item.judgment in {"primary", "supporting"}
+            ])
+            accepted_candidate_purity = (
+                relevant_retrieved_item_count
+                / len(valid_retrieved_items)
+            )
+        else:
+            relevant_retrieved_item_count = 0
+            accepted_candidate_purity = None
+
+        threshold_summary = summarize_evaluation_results(
+            metrics_list=threshold_metrics,
+            top_k=TOP_K,
+        )
+        correct_rejection_case_count = (
+            threshold_summary.negative_case_count
+            - threshold_summary.false_accept_case_count
+        )
+        correct_rejection_case_rate = (
+            1 - threshold_summary.false_accept_rate
+        )
+
+        print("-" * 80)
+        print(f"最大余弦距离：{max_cosine_distance:.2f}")
+        print(
+            f"Hit@{TOP_K}：{threshold_summary.hit_case_count}/"
+            f"{threshold_summary.positive_case_count} "
+            f"({threshold_summary.hit_rate_at_k:.2%})"
+        )
+        print(
+            f"Primary Hit@{TOP_K}："
+            f"{threshold_summary.primary_hit_case_count}/"
+            f"{threshold_summary.positive_case_count} "
+            f"({threshold_summary.primary_hit_rate_at_k:.2%})"
+        )
+        print(
+            f"平均 Precision@{TOP_K}："
+            f"{threshold_summary.mean_precision_at_k:.2%}"
+        )
+        print(
+            f"平均 Recall@{TOP_K}："
+            f"{threshold_summary.mean_recall_at_k:.2%}"
+        )
+        print(f"放行候选数：{len(valid_retrieved_items)}")
+        print(f"相关放行数：{relevant_retrieved_item_count}")
+        if accepted_candidate_purity is None:
+            print("总体放行候选纯度：N/A")
+        else:
+            print(
+                "总体放行候选纯度："
+                f"{accepted_candidate_purity:.2%}"
+            )
+        print(
+            f"负例正确拒绝：{correct_rejection_case_count}/"
+            f"{threshold_summary.negative_case_count} "
+            f"({correct_rejection_case_rate:.2%})"
+        )
 
 if __name__ == "__main__":
     main()

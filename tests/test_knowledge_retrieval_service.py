@@ -21,7 +21,12 @@ def make_vector(x: float, y: float) -> list[float]:
 class FakeQueryEmbeddingModel:
     """返回确定性的查询向量，避免检索测试下载真实 embedding 模型。"""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        query_embedding: list[float] | None = None,
+    ) -> None:
+        """记录预设查询向量，默认使用与知识 A 同方向的单位向量。"""
+        self.query_embedding = query_embedding or make_vector(1.0, 0.0)
         self.encoded_calls: list[tuple[str, bool]] = []
 
     def encode(
@@ -29,8 +34,9 @@ class FakeQueryEmbeddingModel:
         text: str,
         normalize_embeddings: bool = False,
     ) -> list[float]:
+        """返回预设向量，并记录文本与归一化参数。"""
         self.encoded_calls.append((text, normalize_embeddings))
-        return make_vector(1.0, 0.0)
+        return self.query_embedding
 
 
 def build_test_chunk(
@@ -42,6 +48,7 @@ def build_test_chunk(
     approval_status: str = "approved",
     embedding_model: str = MODEL_NAME,
 ) -> KnowledgeChunk:
+    """构造一条使用可控向量的知识检索测试记录。"""
     return KnowledgeChunk(
         source_file=TEST_SOURCE_FILE,
         source_title="知识检索可控向量测试资料",
@@ -57,6 +64,7 @@ def build_test_chunk(
 
 
 def test_retrieve_knowledge_chunks_rejects_blank_query() -> None:
+    """验证检索 service 拒绝空白问题。"""
     with pytest.raises(ValueError, match="query_text 不能为空"):
         retrieve_knowledge_chunks(
             query_text="   ",
@@ -68,6 +76,7 @@ def test_retrieve_knowledge_chunks_rejects_blank_query() -> None:
 
 
 def test_retrieve_knowledge_chunks_filters_and_orders_by_cosine_distance() -> None:
+    """验证审核和模型过滤、距离排序及可选门槛。"""
     query_text = "测试问题"
     embedding_model = FakeQueryEmbeddingModel()
 
@@ -151,6 +160,30 @@ def test_retrieve_knowledge_chunks_filters_and_orders_by_cosine_distance() -> No
             assert embedding_model.encoded_calls == [
                 (query_text, True),
             ]
+
+            threshold_results = retrieve_knowledge_chunks(
+                query_text=query_text,
+                top_k=2,
+                embedding_model=embedding_model,
+                embedding_model_name=MODEL_NAME,
+                db_session=db_session,
+                max_cosine_distance=0.1,
+            )
+            assert [result.content for result in threshold_results] == [
+                "知识 A：与查询向量方向相同。",
+            ]
+
+            empty_results = retrieve_knowledge_chunks(
+                query_text=query_text,
+                top_k=2,
+                embedding_model=FakeQueryEmbeddingModel(
+                    make_vector(-1.0, 0.0)
+                ),
+                embedding_model_name=MODEL_NAME,
+                db_session=db_session,
+                max_cosine_distance=0.4,
+            )
+            assert empty_results == []
         finally:
             db_session.rollback()
             db_session.execute(
@@ -164,6 +197,7 @@ def test_retrieve_knowledge_chunks_filters_and_orders_by_cosine_distance() -> No
 def test_retrieve_knowledge_chunks_rejects_non_positive_top_k(
     top_k: int,
 ) -> None:
+    """验证检索 service 拒绝非正数 TopK。"""
     with pytest.raises(ValueError, match="top_k 必须大于 0"):
         retrieve_knowledge_chunks(
             query_text="测试问题",
@@ -171,4 +205,23 @@ def test_retrieve_knowledge_chunks_rejects_non_positive_top_k(
             embedding_model=None,
             embedding_model_name="fake-embedding-v1",
             db_session=None,
+        )
+
+
+@pytest.mark.parametrize("max_cosine_distance", [-0.01, 2.01])
+def test_retrieve_knowledge_chunks_rejects_invalid_distance_threshold(
+    max_cosine_distance: float,
+) -> None:
+    """验证检索 service 拒绝超出理论范围的余弦距离门槛。"""
+    with pytest.raises(
+        ValueError,
+        match="max_cosine_distance 不为空时范围限制为 0～2",
+    ):
+        retrieve_knowledge_chunks(
+            query_text="测试问题",
+            top_k=2,
+            embedding_model=None,
+            embedding_model_name="fake-embedding-v1",
+            db_session=None,
+            max_cosine_distance=max_cosine_distance,
         )
