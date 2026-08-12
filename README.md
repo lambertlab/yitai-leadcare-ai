@@ -58,7 +58,7 @@ Stage2-U13 已使用 U12 的同一批 Top2 结果比较无门槛、`0.50`、`0.4
 
 Stage2 已于 2026-08-04 正式验收完成。U1 至 U13 建立了知识准备、在线 RAG 和离线评测三条链路；约 3 小时的阶段总复习重新串联了 U11 的人工标准、U12 的无门槛批量评测和 U13 的门槛实验。当前结论是“已完成可检索、可追溯、可生成、可引用、可评测并能表达部分资料不足的独立 RAG 实验闭环”，不表示已经达到生产可用，也不表示 `0.40` 是通用生产门槛。
 
-Stage3 已进入第一组业务语义与安全数据底座。S3-U1 已完成乙太 C 端内容获客与线索运营复盘语境、六个核心指标、回答/澄清/拒绝契约和完整智能问数数据流；S3-U2 已完成 `analytics` Schema 下内容、线索、阶段事件三个最小 ORM 模型及真实数据库约束验证；S3-U3 已使用固定的 3 条内容、8 条线索和 21 条阶段事件建立可人工核算的合成 Ground Truth，并完成六指标人工标准 SQL、数据库拒绝与业务语义异常矩阵。S3-U3 已于 2026-08-12 验收通过，S3-U4 尚未开始。当前尚未实现 NL2SQL、SQL 安全校验、安全查询视图、只读数据库身份或问数 API。
+Stage3 第一组业务语义与安全数据底座已完成。S3-U1 已完成乙太 C 端内容获客与线索运营复盘语境、六个核心指标、回答/澄清/拒绝契约和完整智能问数数据流；S3-U2 已完成 `analytics` Schema 下内容、线索、阶段事件三个最小 ORM 模型及真实数据库约束验证；S3-U3 已使用固定的 3 条内容、8 条线索和 21 条阶段事件建立可人工核算的合成 Ground Truth，并完成六指标人工标准 SQL、数据库拒绝与业务语义异常矩阵；S3-U4 已建立 `analytics_safe` 三个显式列视图、独立 `yitai_analytics_reader`、专用 Session 工厂和最小权限初始化，并通过真实 reader 的允许/拒绝回归。S3-U1 至 U4 均已验收通过。当前尚未实现 NL2SQL、SQL 解析校验、自然语言问数 API 或结果解释。
 
 当前不包含：
 
@@ -101,16 +101,28 @@ python -m app.db.seed_analytics
 
 该命令只维护 `analytics` Schema 中固定的 3 条内容、8 条线索和 21 条阶段事件。它可以重复执行；如果发现标准集合之外的 ID 会主动停止，不会删除未知数据。所有数据均为学习用合成事实，不代表乙太真实业务规模或效果。
 
+首次建立或重新校准智能问数安全视图和 reader 权限前，先在不会提交的 `.env` 中配置 `ANALYTICS_READER_DATABASE_URL`，再把环境变量载入当前终端并运行初始化：
+
+```bash
+set -a
+source .env
+set +a
+python -m app.db.init_analytics_security
+```
+
+该命令使用受信任的 `DATABASE_URL` 管理连接创建或校准固定 reader，并执行 `analytics_safe` 三视图及最小授权；可以重复运行。模型生成 SQL 以后只能使用 `ANALYTICS_READER_DATABASE_URL` 对应的专用连接，reader 配置缺失时不会回退到管理连接。
+
 当前数据库连接示例见 `.env.example`：
 
 ```text
 DATABASE_URL=postgresql+psycopg://yitai:yitai_dev@localhost:5432/yitai_leadcare
+ANALYTICS_READER_DATABASE_URL=postgresql+psycopg://yitai_analytics_reader:your_reader_password_here@localhost:5432/yitai_leadcare
 DEEPSEEK_API_KEY=your_deepseek_api_key_here
 DEEPSEEK_BASE_URL=https://api.deepseek.com
 DEEPSEEK_MODEL=deepseek-v4-flash
 ```
 
-真实 API Key 应通过本地环境变量或未提交的 `.env` 配置，不应写入代码或提交到 Git。
+真实 API Key 和 reader 密码应通过本地环境变量或未提交的 `.env` 配置，不应写入代码或提交到 Git。
 
 ### 本地 PostgreSQL 连接与查询速查
 
@@ -317,13 +329,16 @@ GET /lead-records?need_professional_follow_up=false
 
 当前项目已补充 pytest 自动化测试，用于固定核心逻辑和接口边界。
 
-运行全部测试：
+运行包含 reader 权限集成测试的全部测试前，需要先将本地 `.env` 载入当前终端：
 
 ```bash
+set -a
+source .env
+set +a
 python -m pytest
 ```
 
-截至 S3-U3 正式验收，最近一次全量结果为 `118 passed, 1 warning`；现有 warning 是第三方 TestClient 弃用提示，不影响测试通过。
+截至 S3-U4 正式验收，最近一次带真实 reader 的全量结果为 `137 passed, 1 warning`；现有 warning 是第三方 TestClient 弃用提示，不影响测试通过。未配置 `ANALYTICS_READER_DATABASE_URL` 时，reader 集成测试会明确跳过，不会回退到高权限连接。
 
 当前测试覆盖：
 
@@ -344,6 +359,7 @@ python -m pytest
 - 固定合成数据的身份、来源、事件历史、回退重入和重复初始化一致性
 - 数据库主键、外键、非空和受控值拒绝，以及五类数据库可写但业务语义异常的数据契约
 - SQLAlchemy Session 的主键对象、单值、一列多行和多列行结构查询
+- 安全视图字段白名单、`3/8/21` 规模、7 月人工标准指标、reader 身份和有效权限，以及基础表读取、DML、DDL 和角色创建的越权拒绝
 
 当前测试不真实调用 DeepSeek API。AI 相关测试只覆盖本项目可控的 Prompt 组装和解析校验逻辑，避免测试结果受网络、余额、模型版本和模型输出波动影响。
 
@@ -454,13 +470,16 @@ app/services/rag_citation_service.py    Stage2-U9 引用 Prompt、模型与动�
 app/services/rag_retrieval_evaluation_service.py Stage2-U12/U13 检索评测、错误分类与离线门槛重评分
 app/core/config.py                      样例路径和关键词配置
 app/core/database.py                    数据库连接配置
+app/core/analytics_database.py          智能问数专用 reader 连接与 Session 工厂
 app/core/logging_config.py              日志配置
 app/models/lead_record.py               线索记录数据模型
 app/models/knowledge_chunk.py           Stage2-U5 知识片段 ORM 模型
 app/models/analytics/                   Stage3 内容、线索和阶段事件 ORM 模型
 app/db/init_db.py                       数据库建表初始化脚本
 app/db/seed_analytics.py                Stage3 固定合成分析数据初始化
+app/db/init_analytics_security.py       Stage3 安全视图、reader 和最小权限初始化
 app/sql/analytics/ground_truth_metrics.sql Stage3 六个核心指标人工标准 SQL
+app/sql/analytics/safe_views.sql        Stage3 三个显式列安全分析视图
 data/samples/                           脱敏样例数据
 data/Stage2-RAG检索评估集-v0.json       Stage2-U11 人工检索评估基准
 docs/                                   学习决策和业务背景文档
@@ -487,6 +506,7 @@ docs/Stage2-U13-资料不足门槛与RAG回归记录.md  门槛取舍、空资�
 docs/Stage3-U1-智能问数业务语义与核心概念记录.md  六指标口径、数据流和安全分层学习记录
 docs/Stage3-U2-最小分析数据模型与Schema隔离记录.md  三对象粒度、ORM、约束和 Schema 隔离学习记录
 docs/Stage3-U3-合成数据与人工标准答案记录.md  固定 Ground Truth、标准答案、异常矩阵和验收记录
+docs/Stage3-U4-安全分析视图与数据库只读身份记录.md 安全视图、角色、权限和只读链路学习与验收记录
 tests/                                  测试代码
 requirements.txt                        Python 依赖记录
 .env.example                            环境变量示例
@@ -496,7 +516,7 @@ requirements.txt                        Python 依赖记录
 
 ## 后续目标
 
-当前短期目标是在 S3-U4 建立安全分析视图与数据库只读身份。第一组通过后，才进入结构化查询意图、受控 NL2SQL、查询前安全校验、结果解释和离线评测。
+S3-U4 已完成用户验收，Stage3 第一组业务语义与安全数据底座收束。下一步先按执行纪律创建第二组 Unit 跟踪文件和 U5 独立学习笔记，再进入结构化查询意图；之后才依次推进受控 NL2SQL、查询前安全校验、结果解释和离线评测。
 
 Stage3 不默认扩展 Stage2 RAG。只有后续出现结构化指标配置难以承载的业务知识，并且评测证明检索带来增量时，才重新评估 RAG 接入。
 
