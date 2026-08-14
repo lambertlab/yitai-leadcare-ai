@@ -58,7 +58,7 @@ Stage2-U13 已使用 U12 的同一批 Top2 结果比较无门槛、`0.50`、`0.4
 
 Stage2 已于 2026-08-04 正式验收完成。U1 至 U13 建立了知识准备、在线 RAG 和离线评测三条链路；约 3 小时的阶段总复习重新串联了 U11 的人工标准、U12 的无门槛批量评测和 U13 的门槛实验。当前结论是“已完成可检索、可追溯、可生成、可引用、可评测并能表达部分资料不足的独立 RAG 实验闭环”，不表示已经达到生产可用，也不表示 `0.40` 是通用生产门槛。
 
-Stage3 第一组业务语义与安全数据底座已完成。S3-U1 已完成乙太 C 端内容获客与线索运营复盘语境、六个核心指标、回答/澄清/拒绝契约和完整智能问数数据流；S3-U2 已完成 `analytics` Schema 下内容、线索、阶段事件三个最小 ORM 模型及真实数据库约束验证；S3-U3 已使用固定的 3 条内容、8 条线索和 21 条阶段事件建立可人工核算的合成 Ground Truth，并完成六指标人工标准 SQL、数据库拒绝与业务语义异常矩阵；S3-U4 已建立 `analytics_safe` 三个显式列视图、独立 `yitai_analytics_reader`、专用 Session 工厂和最小权限初始化，并通过真实 reader 的允许/拒绝回归。S3-U1 至 U4 均已验收通过。当前尚未实现 NL2SQL、SQL 解析校验、自然语言问数 API 或结果解释。
+Stage3 第一组业务语义与安全数据底座已完成。S3-U1 已完成乙太 C 端内容获客与线索运营复盘语境、六个核心指标、回答/澄清/拒绝契约和完整智能问数数据流；S3-U2 已完成 `analytics` Schema 下内容、线索、阶段事件三个最小 ORM 模型及真实数据库约束验证；S3-U3 已使用固定的 3 条内容、8 条线索和 21 条阶段事件建立可人工核算的合成 Ground Truth，并完成六指标人工标准 SQL、数据库拒绝与业务语义异常矩阵；S3-U4 已建立 `analytics_safe` 三个显式列视图、独立 `yitai_analytics_reader`、专用 Session 工厂和最小权限初始化，并通过真实 reader 的允许/拒绝回归。S3-U1 至 U4 均已验收通过。S3-U5 已建立三路问题决策、受控结构化查询意图、跨字段合同、请求时间解析和固定澄清/拒绝提示，并通过 57 个独立回归案例，已于 2026-08-14 验收通过。当前尚未实现自然语言大模型路由、SQL 生成、SQL 解析校验、问数 API 或结果解释。
 
 当前不包含：
 
@@ -468,6 +468,7 @@ app/services/knowledge_retrieval_service.py Stage2-U6/U13 top-k 语义检索与�
 app/services/rag_context_service.py     Stage2-U7 检索上下文与 messages 组装
 app/services/rag_citation_service.py    Stage2-U9 引用 Prompt、模型与动态校验
 app/services/rag_retrieval_evaluation_service.py Stage2-U12/U13 检索评测、错误分类与离线门槛重评分
+app/services/analytics_query_context_service.py Stage3-U5 请求时间解析与固定终止提示
 app/core/config.py                      样例路径和关键词配置
 app/core/database.py                    数据库连接配置
 app/core/analytics_database.py          智能问数专用 reader 连接与 Session 工厂
@@ -475,6 +476,7 @@ app/core/logging_config.py              日志配置
 app/models/lead_record.py               线索记录数据模型
 app/models/knowledge_chunk.py           Stage2-U5 知识片段 ORM 模型
 app/models/analytics/                   Stage3 内容、线索和阶段事件 ORM 模型
+app/schemas/analytics_query.py          Stage3-U5 三路决策与结构化查询意图合同
 app/db/init_db.py                       数据库建表初始化脚本
 app/db/seed_analytics.py                Stage3 固定合成分析数据初始化
 app/db/init_analytics_security.py       Stage3 安全视图、reader 和最小权限初始化
@@ -507,6 +509,7 @@ docs/Stage3-U1-智能问数业务语义与核心概念记录.md  六指标口径
 docs/Stage3-U2-最小分析数据模型与Schema隔离记录.md  三对象粒度、ORM、约束和 Schema 隔离学习记录
 docs/Stage3-U3-合成数据与人工标准答案记录.md  固定 Ground Truth、标准答案、异常矩阵和验收记录
 docs/Stage3-U4-安全分析视图与数据库只读身份记录.md 安全视图、角色、权限和只读链路学习与验收记录
+docs/Stage3-U5-问题路由与结构化查询意图记录.md 三路路由和 SQL 生成前的结构化意图合同（已验收）
 tests/                                  测试代码
 requirements.txt                        Python 依赖记录
 .env.example                            环境变量示例
@@ -516,7 +519,7 @@ requirements.txt                        Python 依赖记录
 
 ## 后续目标
 
-S3-U4 已完成用户验收，Stage3 第一组业务语义与安全数据底座收束。下一步先按执行纪律创建第二组 Unit 跟踪文件和 U5 独立学习笔记，再进入结构化查询意图；之后才依次推进受控 NL2SQL、查询前安全校验、结果解释和离线评测。
+S3-U5 已完成用户验收，结构化查询意图可以作为 SQL 生成的受控输入。下一步是 S3-U6：先建立指标语义与安全 Schema 上下文，再让 SQL 生成只负责把已确认意图翻译成查询。U6 尚未开始生成 SQL。
 
 Stage3 不默认扩展 Stage2 RAG。只有后续出现结构化指标配置难以承载的业务知识，并且评测证明检索带来增量时，才重新评估 RAG 接入。
 
