@@ -1,7 +1,8 @@
 import os
 
-from openai import OpenAI
 from pydantic import BaseModel, field_validator
+
+from app.core.deepseek import get_deepseek_client
 
 
 class LeadAiDraft(BaseModel):
@@ -76,18 +77,6 @@ SYSTEM_PROMPT_SECTIONS = [
     FOLLOW_UP_RULES,
     STAGE_RULES,
 ]
-
-
-def get_deepseek_client():
-    api_key = os.getenv("DEEPSEEK_API_KEY")
-    if not api_key:
-        raise RuntimeError("请先设置环境变量 DEEPSEEK_API_KEY")
-
-    client = OpenAI(
-        api_key=api_key,
-        base_url=os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com"),
-    )
-    return client
 
 
 def build_system_prompt() -> str:

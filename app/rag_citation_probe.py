@@ -3,7 +3,7 @@ import os
 from sentence_transformers import SentenceTransformer
 
 from app.core.database import SessionLocal
-from app.services.lead_ai_draft_service import get_deepseek_client
+from app.core.deepseek import get_deepseek_client
 from app.services.knowledge_retrieval_service import retrieve_knowledge_chunks
 from app.services.rag_citation_service import (
     build_rag_citation_lead_ai_draft_messages,
