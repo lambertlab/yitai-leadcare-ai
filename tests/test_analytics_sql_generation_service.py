@@ -15,6 +15,7 @@ from app.schemas.analytics_query import (
     SortDirection,
     SourcePlatform,
 )
+from app.services.analytics_metric_catalog import METRIC_DEFINITIONS
 from app.services.analytics_sql_generation_service import (
     METRIC_SEMANTIC_CONTEXTS,
     build_dimension_semantic_context,
@@ -61,6 +62,15 @@ def test_new_lead_count_metric_semantics_are_structured_json() -> None:
 
 def test_all_six_metrics_have_audited_semantic_contexts() -> None:
     assert set(METRIC_SEMANTIC_CONTEXTS) == set(Metric)
+
+
+def test_sql_generation_reuses_shared_metric_names_and_definitions() -> None:
+    """SQL 生成与结果解释共同引用同一份指标展示语义。"""
+    assert set(METRIC_DEFINITIONS) == set(Metric)
+    for metric, definition in METRIC_DEFINITIONS.items():
+        sql_context = METRIC_SEMANTIC_CONTEXTS[metric]
+        assert sql_context.chinese_name == definition.display_name
+        assert sql_context.business_definition == definition.business_definition
 
 
 @pytest.mark.parametrize(

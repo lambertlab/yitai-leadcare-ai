@@ -8,7 +8,7 @@ from pydantic import AwareDatetime, ConfigDict, Field, model_validator
 from app.schemas.analytics_query import StrictContractModel
 
 # 结果值类型
-AnalyticsResultValue = (
+type AnalyticsResultValue = (
     str
     | int
     | float

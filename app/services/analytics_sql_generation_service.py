@@ -5,6 +5,7 @@ from app.schemas.analytics_query import (
     Metric,
     QueryIntent,
 )
+from app.services.analytics_metric_catalog import METRIC_DEFINITIONS
 
 SYSTEM_BASE_RULES = """
 你是“已审核查询意图到 PostgreSQL 的翻译器”。你的唯一任务是把 user message
@@ -104,11 +105,10 @@ class SqlGenerationCandidate(BaseModel):
 
 METRIC_SEMANTIC_CONTEXTS: dict[Metric, MetricSemanticContext] = {
     Metric.NEW_LEAD_COUNT: MetricSemanticContext(
-        chinese_name="新增线索数",
-        business_definition=(
-            "统计线索建档时间落入 QueryIntent 指定批次范围的去重线索数量；"
-            "批次范围采用左闭右开区间。"
-        ),
+        chinese_name=METRIC_DEFINITIONS[Metric.NEW_LEAD_COUNT].display_name,
+        business_definition=METRIC_DEFINITIONS[
+            Metric.NEW_LEAD_COUNT
+        ].business_definition,
         calculation_rules=(
             "以 analytics_safe.leads 为线索批次来源，使用 established_at >= cohort_start_at "
             "且 established_at < cohort_end_at 过滤建档时间。",
@@ -134,11 +134,12 @@ METRIC_SEMANTIC_CONTEXTS: dict[Metric, MetricSemanticContext] = {
         },
     ),
     Metric.CURRENT_STAGE_DISTRIBUTION: MetricSemanticContext(
-        chinese_name="当前阶段分布",
-        business_definition=(
-            "先按线索建档时间确定 QueryIntent 指定的批次，再统计这些线索在查询时点的"
-            "current_stage 当前快照分布；结果必须完整展示四个受控阶段。"
-        ),
+        chinese_name=METRIC_DEFINITIONS[
+            Metric.CURRENT_STAGE_DISTRIBUTION
+        ].display_name,
+        business_definition=METRIC_DEFINITIONS[
+            Metric.CURRENT_STAGE_DISTRIBUTION
+        ].business_definition,
         calculation_rules=(
             "以 analytics_safe.leads 为线索批次来源，使用 established_at >= cohort_start_at "
             "且 established_at < cohort_end_at 过滤建档时间。",
@@ -162,11 +163,12 @@ METRIC_SEMANTIC_CONTEXTS: dict[Metric, MetricSemanticContext] = {
         },
     ),
     Metric.PROFESSIONAL_FOLLOW_UP_SUMMARY: MetricSemanticContext(
-        chinese_name="专业复核数量与比例",
-        business_definition=(
-            "统计 QueryIntent 指定线索批次中的去重线索总数、需要专业复核的去重线索数，"
-            "以及专业复核线索占批次线索的比例。"
-        ),
+        chinese_name=METRIC_DEFINITIONS[
+            Metric.PROFESSIONAL_FOLLOW_UP_SUMMARY
+        ].display_name,
+        business_definition=METRIC_DEFINITIONS[
+            Metric.PROFESSIONAL_FOLLOW_UP_SUMMARY
+        ].business_definition,
         calculation_rules=(
             "以 analytics_safe.leads 为线索批次来源，使用 established_at >= cohort_start_at "
             "且 established_at < cohort_end_at 过滤建档时间。",
@@ -190,11 +192,12 @@ METRIC_SEMANTIC_CONTEXTS: dict[Metric, MetricSemanticContext] = {
         },
     ),
     Metric.WECHAT_ADDED_CONVERSION_RATE: MetricSemanticContext(
-        chinese_name="加企微转化率",
-        business_definition=(
-            "统计 QueryIntent 指定线索建档批次中，截至 observation_end_at 存在明确"
-            "wechat_added 阶段事件的去重线索数量及其占批次线索的比例。"
-        ),
+        chinese_name=METRIC_DEFINITIONS[
+            Metric.WECHAT_ADDED_CONVERSION_RATE
+        ].display_name,
+        business_definition=METRIC_DEFINITIONS[
+            Metric.WECHAT_ADDED_CONVERSION_RATE
+        ].business_definition,
         calculation_rules=(
             "先从 analytics_safe.leads 按 established_at >= cohort_start_at 且 established_at "
             "< cohort_end_at 确定线索批次；分母 total_count 是该批次的 distinct lead_id 数量。",
@@ -221,11 +224,12 @@ METRIC_SEMANTIC_CONTEXTS: dict[Metric, MetricSemanticContext] = {
         },
     ),
     Metric.DEEP_CONSULTATION_CONVERSION_RATE: MetricSemanticContext(
-        chinese_name="深度咨询转化率",
-        business_definition=(
-            "统计 QueryIntent 指定线索建档批次中，截至 observation_end_at 存在明确"
-            "deep_consultation 阶段事件的去重线索数量及其占批次线索的比例。"
-        ),
+        chinese_name=METRIC_DEFINITIONS[
+            Metric.DEEP_CONSULTATION_CONVERSION_RATE
+        ].display_name,
+        business_definition=METRIC_DEFINITIONS[
+            Metric.DEEP_CONSULTATION_CONVERSION_RATE
+        ].business_definition,
         calculation_rules=(
             "先从 analytics_safe.leads 按 established_at >= cohort_start_at 且 established_at "
             "< cohort_end_at 确定线索批次；分母 total_count 是该批次的 distinct lead_id 数量。",
@@ -252,11 +256,12 @@ METRIC_SEMANTIC_CONTEXTS: dict[Metric, MetricSemanticContext] = {
         },
     ),
     Metric.FIRST_STAGE_REACH_DURATION: MetricSemanticContext(
-        chinese_name="首次阶段推进用时",
-        business_definition=(
-            "统计 QueryIntent 指定线索建档批次中，在 observation_end_at 前首次到达"
-            "target_stage 的有效线索推进用时中位数，并同时报告批次总数和有效样本数。"
-        ),
+        chinese_name=METRIC_DEFINITIONS[
+            Metric.FIRST_STAGE_REACH_DURATION
+        ].display_name,
+        business_definition=METRIC_DEFINITIONS[
+            Metric.FIRST_STAGE_REACH_DURATION
+        ].business_definition,
         calculation_rules=(
             "先从 analytics_safe.leads 按 established_at >= cohort_start_at 且 established_at "
             "< cohort_end_at 确定线索批次；filters.source_platform 不为 null 时在该批次上过滤。",
