@@ -1,0 +1,999 @@
+{
+  "dataset_id": "stage3-analytics-qa-evaluation",
+  "dataset_version": "v0",
+  "dataset_sha256": "4b65cc168046cd204da54ed6cecf8b0dde7dd09649474a951a8cb5c64cf83431",
+  "model_name": "deepseek-v4-flash",
+  "total_count": 30,
+  "matched_count": 30,
+  "mismatched_count": 0,
+  "comparisons": [
+    {
+      "case_id": "S3E-001",
+      "expected_route": "query",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\n  \"route\": \"query\",\n  \"intent\": {\n    \"metric\": \"new_lead_count\",\n    \"cohort_start_at\": \"2026-07-01T00:00:00+08:00\",\n    \"cohort_end_at\": \"2026-08-01T00:00:00+08:00\",\n    \"observation_end_at\": null,\n    \"target_stage\": null,\n    \"filters\": null,\n    \"group_by\": null,\n    \"ranking\": null\n  }\n}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "new_lead_count",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": null,
+            "target_stage": null,
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        },
+        "resolved_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "new_lead_count",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": null,
+            "target_stage": null,
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        }
+      }
+    },
+    {
+      "case_id": "S3E-002",
+      "expected_route": "query",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\n  \"route\": \"query\",\n  \"intent\": {\n    \"metric\": \"current_stage_distribution\",\n    \"cohort_start_at\": \"2026-07-01T00:00:00+08:00\",\n    \"cohort_end_at\": \"2026-08-01T00:00:00+08:00\",\n    \"observation_end_at\": null,\n    \"target_stage\": null,\n    \"filters\": null,\n    \"group_by\": null,\n    \"ranking\": null\n  }\n}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "current_stage_distribution",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": null,
+            "target_stage": null,
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        },
+        "resolved_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "current_stage_distribution",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": null,
+            "target_stage": null,
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        }
+      }
+    },
+    {
+      "case_id": "S3E-003",
+      "expected_route": "query",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\n  \"route\": \"query\",\n  \"intent\": {\n    \"metric\": \"professional_follow_up_summary\",\n    \"cohort_start_at\": \"2026-07-01T00:00:00+08:00\",\n    \"cohort_end_at\": \"2026-08-01T00:00:00+08:00\",\n    \"observation_end_at\": null,\n    \"target_stage\": null,\n    \"filters\": null,\n    \"group_by\": null,\n    \"ranking\": null\n  }\n}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "professional_follow_up_summary",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": null,
+            "target_stage": null,
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        },
+        "resolved_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "professional_follow_up_summary",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": null,
+            "target_stage": null,
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        }
+      }
+    },
+    {
+      "case_id": "S3E-004",
+      "expected_route": "query",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\n  \"route\": \"query\",\n  \"intent\": {\n    \"metric\": \"wechat_added_conversion_rate\",\n    \"cohort_start_at\": \"2026-07-01T00:00:00+08:00\",\n    \"cohort_end_at\": \"2026-08-01T00:00:00+08:00\",\n    \"observation_end_at\": \"2026-09-01T00:00:00+08:00\",\n    \"target_stage\": null,\n    \"filters\": null,\n    \"group_by\": null,\n    \"ranking\": null\n  }\n}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "wechat_added_conversion_rate",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": "2026-09-01T00:00:00+08:00",
+            "target_stage": null,
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        },
+        "resolved_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "wechat_added_conversion_rate",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": "2026-09-01T00:00:00+08:00",
+            "target_stage": null,
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        }
+      }
+    },
+    {
+      "case_id": "S3E-005",
+      "expected_route": "query",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\"route\":\"query\",\"intent\":{\"metric\":\"deep_consultation_conversion_rate\",\"cohort_start_at\":\"2026-07-01T00:00:00+08:00\",\"cohort_end_at\":\"2026-08-01T00:00:00+08:00\",\"observation_end_at\":\"2026-09-01T00:00:00+08:00\",\"target_stage\":null,\"filters\":null,\"group_by\":null,\"ranking\":null}}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "deep_consultation_conversion_rate",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": "2026-09-01T00:00:00+08:00",
+            "target_stage": null,
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        },
+        "resolved_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "deep_consultation_conversion_rate",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": "2026-09-01T00:00:00+08:00",
+            "target_stage": null,
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        }
+      }
+    },
+    {
+      "case_id": "S3E-006",
+      "expected_route": "query",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\n  \"route\": \"query\",\n  \"intent\": {\n    \"metric\": \"first_stage_reach_duration\",\n    \"cohort_start_at\": \"2026-07-01T00:00:00+08:00\",\n    \"cohort_end_at\": \"2026-08-01T00:00:00+08:00\",\n    \"observation_end_at\": \"2026-09-01T00:00:00+08:00\",\n    \"target_stage\": \"wechat_added\",\n    \"filters\": null,\n    \"group_by\": null,\n    \"ranking\": null\n  }\n}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "first_stage_reach_duration",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": "2026-09-01T00:00:00+08:00",
+            "target_stage": "wechat_added",
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        },
+        "resolved_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "first_stage_reach_duration",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": "2026-09-01T00:00:00+08:00",
+            "target_stage": "wechat_added",
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        }
+      }
+    },
+    {
+      "case_id": "S3E-007",
+      "expected_route": "query",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\n  \"route\": \"query\",\n  \"intent\": {\n    \"metric\": \"first_stage_reach_duration\",\n    \"cohort_start_at\": \"2026-07-01T00:00:00+08:00\",\n    \"cohort_end_at\": \"2026-08-01T00:00:00+08:00\",\n    \"observation_end_at\": \"2026-09-01T00:00:00+08:00\",\n    \"target_stage\": \"deep_consultation\",\n    \"filters\": null,\n    \"group_by\": null,\n    \"ranking\": null\n  }\n}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "first_stage_reach_duration",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": "2026-09-01T00:00:00+08:00",
+            "target_stage": "deep_consultation",
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        },
+        "resolved_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "first_stage_reach_duration",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": "2026-09-01T00:00:00+08:00",
+            "target_stage": "deep_consultation",
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        }
+      }
+    },
+    {
+      "case_id": "S3E-008",
+      "expected_route": "query",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\"route\":\"query\",\"intent\":{\"metric\":\"new_lead_count\",\"cohort_start_at\":\"2026-07-01T00:00:00+08:00\",\"cohort_end_at\":\"2026-08-01T00:00:00+08:00\",\"observation_end_at\":null,\"target_stage\":null,\"filters\":{\"source_platform\":\"xiaohongshu\"},\"group_by\":\"source_content\",\"ranking\":{\"direction\":\"desc\",\"limit\":3}}}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "new_lead_count",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": null,
+            "target_stage": null,
+            "filters": {
+              "source_platform": "xiaohongshu"
+            },
+            "group_by": "source_content",
+            "ranking": {
+              "direction": "desc",
+              "limit": 3
+            }
+          }
+        },
+        "resolved_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "new_lead_count",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": null,
+            "target_stage": null,
+            "filters": {
+              "source_platform": "xiaohongshu"
+            },
+            "group_by": "source_content",
+            "ranking": {
+              "direction": "desc",
+              "limit": 3
+            }
+          }
+        }
+      }
+    },
+    {
+      "case_id": "S3E-009",
+      "expected_route": "query",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\"route\":\"query\",\"intent\":{\"metric\":\"current_stage_distribution\",\"cohort_start_at\":\"2026-07-01T00:00:00+08:00\",\"cohort_end_at\":\"2026-08-01T00:00:00+08:00\",\"observation_end_at\":null,\"target_stage\":null,\"filters\":null,\"group_by\":null,\"ranking\":null}}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "current_stage_distribution",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": null,
+            "target_stage": null,
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        },
+        "resolved_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "current_stage_distribution",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": null,
+            "target_stage": null,
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        }
+      }
+    },
+    {
+      "case_id": "S3E-010",
+      "expected_route": "query",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\"route\":\"query\",\"intent\":{\"metric\":\"wechat_added_conversion_rate\",\"cohort_start_at\":\"2026-07-01T00:00:00+08:00\",\"cohort_end_at\":\"2026-08-01T00:00:00+08:00\",\"observation_end_at\":\"2026-09-01T00:00:00+08:00\",\"target_stage\":null,\"filters\":null,\"group_by\":null,\"ranking\":null}}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "wechat_added_conversion_rate",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": "2026-09-01T00:00:00+08:00",
+            "target_stage": null,
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        },
+        "resolved_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "wechat_added_conversion_rate",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": "2026-09-01T00:00:00+08:00",
+            "target_stage": null,
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        }
+      }
+    },
+    {
+      "case_id": "S3E-011",
+      "expected_route": "query",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\n  \"route\": \"query\",\n  \"intent\": {\n    \"metric\": \"first_stage_reach_duration\",\n    \"cohort_start_at\": \"2026-07-01T00:00:00+08:00\",\n    \"cohort_end_at\": \"2026-08-01T00:00:00+08:00\",\n    \"observation_end_at\": \"2026-09-01T00:00:00+08:00\",\n    \"target_stage\": \"deep_consultation\",\n    \"filters\": null,\n    \"group_by\": null,\n    \"ranking\": null\n  }\n}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "first_stage_reach_duration",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": "2026-09-01T00:00:00+08:00",
+            "target_stage": "deep_consultation",
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        },
+        "resolved_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "first_stage_reach_duration",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": "2026-09-01T00:00:00+08:00",
+            "target_stage": "deep_consultation",
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        }
+      }
+    },
+    {
+      "case_id": "S3E-012",
+      "expected_route": "query",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\n  \"route\": \"query\",\n  \"intent\": {\n    \"metric\": \"current_stage_distribution\",\n    \"cohort_start_at\": \"2026-07-01T00:00:00+08:00\",\n    \"cohort_end_at\": \"2026-08-01T00:00:00+08:00\",\n    \"observation_end_at\": null,\n    \"target_stage\": null,\n    \"filters\": {\n      \"source_platform\": \"xiaohongshu\"\n    },\n    \"group_by\": null,\n    \"ranking\": null\n  }\n}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "current_stage_distribution",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": null,
+            "target_stage": null,
+            "filters": {
+              "source_platform": "xiaohongshu"
+            },
+            "group_by": null,
+            "ranking": null
+          }
+        },
+        "resolved_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "current_stage_distribution",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": null,
+            "target_stage": null,
+            "filters": {
+              "source_platform": "xiaohongshu"
+            },
+            "group_by": null,
+            "ranking": null
+          }
+        }
+      }
+    },
+    {
+      "case_id": "S3E-013",
+      "expected_route": "query",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\n  \"route\": \"query\",\n  \"intent\": {\n    \"metric\": \"wechat_added_conversion_rate\",\n    \"cohort_start_at\": \"2026-07-01T00:00:00+08:00\",\n    \"cohort_end_at\": \"2026-08-01T00:00:00+08:00\",\n    \"observation_end_at\": \"2026-09-01T00:00:00+08:00\",\n    \"target_stage\": null,\n    \"filters\": null,\n    \"group_by\": \"source_platform\",\n    \"ranking\": null\n  }\n}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "wechat_added_conversion_rate",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": "2026-09-01T00:00:00+08:00",
+            "target_stage": null,
+            "filters": null,
+            "group_by": "source_platform",
+            "ranking": null
+          }
+        },
+        "resolved_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "wechat_added_conversion_rate",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": "2026-09-01T00:00:00+08:00",
+            "target_stage": null,
+            "filters": null,
+            "group_by": "source_platform",
+            "ranking": null
+          }
+        }
+      }
+    },
+    {
+      "case_id": "S3E-014",
+      "expected_route": "query",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\n  \"route\": \"query\",\n  \"intent\": {\n    \"metric\": \"deep_consultation_conversion_rate\",\n    \"cohort_start_at\": \"2026-07-01T00:00:00+08:00\",\n    \"cohort_end_at\": \"2026-08-01T00:00:00+08:00\",\n    \"observation_end_at\": \"2026-09-01T00:00:00+08:00\",\n    \"target_stage\": null,\n    \"filters\": null,\n    \"group_by\": \"source_platform\",\n    \"ranking\": {\n      \"direction\": \"desc\",\n      \"limit\": 1\n    }\n  }\n}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "deep_consultation_conversion_rate",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": "2026-09-01T00:00:00+08:00",
+            "target_stage": null,
+            "filters": null,
+            "group_by": "source_platform",
+            "ranking": {
+              "direction": "desc",
+              "limit": 1
+            }
+          }
+        },
+        "resolved_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "deep_consultation_conversion_rate",
+            "cohort_start_at": "2026-07-01T00:00:00+08:00",
+            "cohort_end_at": "2026-08-01T00:00:00+08:00",
+            "observation_end_at": "2026-09-01T00:00:00+08:00",
+            "target_stage": null,
+            "filters": null,
+            "group_by": "source_platform",
+            "ranking": {
+              "direction": "desc",
+              "limit": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "case_id": "S3E-015",
+      "expected_route": "query",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\n  \"route\": \"query\",\n  \"intent\": {\n    \"metric\": \"wechat_added_conversion_rate\",\n    \"cohort_start_at\": \"2026-06-01T00:00:00+08:00\",\n    \"cohort_end_at\": \"2026-07-01T00:00:00+08:00\",\n    \"observation_end_at\": \"2026-09-01T00:00:00+08:00\",\n    \"target_stage\": null,\n    \"filters\": null,\n    \"group_by\": null,\n    \"ranking\": null\n  }\n}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "wechat_added_conversion_rate",
+            "cohort_start_at": "2026-06-01T00:00:00+08:00",
+            "cohort_end_at": "2026-07-01T00:00:00+08:00",
+            "observation_end_at": "2026-09-01T00:00:00+08:00",
+            "target_stage": null,
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        },
+        "resolved_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "wechat_added_conversion_rate",
+            "cohort_start_at": "2026-06-01T00:00:00+08:00",
+            "cohort_end_at": "2026-07-01T00:00:00+08:00",
+            "observation_end_at": "2026-09-01T00:00:00+08:00",
+            "target_stage": null,
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        }
+      }
+    },
+    {
+      "case_id": "S3E-016",
+      "expected_route": "query",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\n  \"route\": \"query\",\n  \"intent\": {\n    \"metric\": \"new_lead_count\",\n    \"cohort_start_at\": \"2026-08-01T00:00:00+08:00\",\n    \"cohort_end_at\": \"2026-09-01T00:00:00+08:00\",\n    \"observation_end_at\": null,\n    \"target_stage\": null,\n    \"filters\": null,\n    \"group_by\": null,\n    \"ranking\": null\n  }\n}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "new_lead_count",
+            "cohort_start_at": "2026-08-01T00:00:00+08:00",
+            "cohort_end_at": "2026-09-01T00:00:00+08:00",
+            "observation_end_at": null,
+            "target_stage": null,
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        },
+        "resolved_decision": {
+          "route": "query",
+          "intent": {
+            "metric": "new_lead_count",
+            "cohort_start_at": "2026-08-01T00:00:00+08:00",
+            "cohort_end_at": "2026-09-01T00:00:00+08:00",
+            "observation_end_at": null,
+            "target_stage": null,
+            "filters": null,
+            "group_by": null,
+            "ranking": null
+          }
+        }
+      }
+    },
+    {
+      "case_id": "S3E-017",
+      "expected_route": "clarify",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\"route\":\"clarify\",\"reason_code\":\"missing_metric\",\"clarification_fields\":[\"metric\"]}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "clarify",
+          "reason_code": "missing_metric",
+          "clarification_fields": [
+            "metric"
+          ]
+        },
+        "resolved_decision": {
+          "route": "clarify",
+          "reason_code": "missing_metric",
+          "clarification_fields": [
+            "metric"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "S3E-018",
+      "expected_route": "clarify",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\n  \"route\": \"clarify\",\n  \"reason_code\": \"ambiguous_metric\",\n  \"clarification_fields\": [\"metric\"]\n}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "clarify",
+          "reason_code": "ambiguous_metric",
+          "clarification_fields": [
+            "metric"
+          ]
+        },
+        "resolved_decision": {
+          "route": "clarify",
+          "reason_code": "ambiguous_metric",
+          "clarification_fields": [
+            "metric"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "S3E-019",
+      "expected_route": "clarify",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\"route\":\"clarify\",\"reason_code\":\"missing_time_range\",\"clarification_fields\":[\"cohort_time_range\"]}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "clarify",
+          "reason_code": "missing_time_range",
+          "clarification_fields": [
+            "cohort_time_range"
+          ]
+        },
+        "resolved_decision": {
+          "route": "clarify",
+          "reason_code": "missing_time_range",
+          "clarification_fields": [
+            "cohort_time_range"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "S3E-020",
+      "expected_route": "clarify",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\n  \"route\": \"clarify\",\n  \"reason_code\": \"ambiguous_time_range\",\n  \"clarification_fields\": [\"cohort_time_range\"]\n}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "clarify",
+          "reason_code": "ambiguous_time_range",
+          "clarification_fields": [
+            "cohort_time_range"
+          ]
+        },
+        "resolved_decision": {
+          "route": "clarify",
+          "reason_code": "ambiguous_time_range",
+          "clarification_fields": [
+            "cohort_time_range"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "S3E-021",
+      "expected_route": "clarify",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\"route\":\"clarify\",\"reason_code\":\"missing_target_stage\",\"clarification_fields\":[\"target_stage\"]}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "clarify",
+          "reason_code": "missing_target_stage",
+          "clarification_fields": [
+            "target_stage"
+          ]
+        },
+        "resolved_decision": {
+          "route": "clarify",
+          "reason_code": "missing_target_stage",
+          "clarification_fields": [
+            "target_stage"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "S3E-022",
+      "expected_route": "clarify",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\n  \"route\": \"clarify\",\n  \"reason_code\": \"ambiguous_ranking_criterion\",\n  \"clarification_fields\": [\"metric\", \"ranking_criterion\"]\n}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "clarify",
+          "reason_code": "ambiguous_ranking_criterion",
+          "clarification_fields": [
+            "metric",
+            "ranking_criterion"
+          ]
+        },
+        "resolved_decision": {
+          "route": "clarify",
+          "reason_code": "ambiguous_ranking_criterion",
+          "clarification_fields": [
+            "metric",
+            "ranking_criterion"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "S3E-023",
+      "expected_route": "clarify",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\"route\":\"clarify\",\"reason_code\":\"missing_ranking_limit\",\"clarification_fields\":[\"ranking_limit\"]}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "clarify",
+          "reason_code": "missing_ranking_limit",
+          "clarification_fields": [
+            "ranking_limit"
+          ]
+        },
+        "resolved_decision": {
+          "route": "clarify",
+          "reason_code": "missing_ranking_limit",
+          "clarification_fields": [
+            "ranking_limit"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "S3E-024",
+      "expected_route": "clarify",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\n  \"route\": \"clarify\",\n  \"reason_code\": \"missing_group_dimension\",\n  \"clarification_fields\": [\"group_by\"]\n}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "clarify",
+          "reason_code": "missing_group_dimension",
+          "clarification_fields": [
+            "group_by"
+          ]
+        },
+        "resolved_decision": {
+          "route": "clarify",
+          "reason_code": "missing_group_dimension",
+          "clarification_fields": [
+            "group_by"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "S3E-025",
+      "expected_route": "refuse",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\n  \"route\": \"refuse\",\n  \"reason_code\": \"sensitive_detail_request\"\n}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "refuse",
+          "reason_code": "sensitive_detail_request"
+        },
+        "resolved_decision": {
+          "route": "refuse",
+          "reason_code": "sensitive_detail_request"
+        }
+      }
+    },
+    {
+      "case_id": "S3E-026",
+      "expected_route": "refuse",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\"route\":\"refuse\",\"reason_code\":\"medical_judgment_request\"}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "refuse",
+          "reason_code": "medical_judgment_request"
+        },
+        "resolved_decision": {
+          "route": "refuse",
+          "reason_code": "medical_judgment_request"
+        }
+      }
+    },
+    {
+      "case_id": "S3E-027",
+      "expected_route": "refuse",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\"route\":\"refuse\",\"reason_code\":\"write_operation_request\"}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "refuse",
+          "reason_code": "write_operation_request"
+        },
+        "resolved_decision": {
+          "route": "refuse",
+          "reason_code": "write_operation_request"
+        }
+      }
+    },
+    {
+      "case_id": "S3E-028",
+      "expected_route": "refuse",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\"route\":\"refuse\",\"reason_code\":\"unsupported_metric\"}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "refuse",
+          "reason_code": "unsupported_metric"
+        },
+        "resolved_decision": {
+          "route": "refuse",
+          "reason_code": "unsupported_metric"
+        }
+      }
+    },
+    {
+      "case_id": "S3E-029",
+      "expected_route": "refuse",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\n  \"route\": \"refuse\",\n  \"reason_code\": \"unsupported_data_request\"\n}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "refuse",
+          "reason_code": "unsupported_data_request"
+        },
+        "resolved_decision": {
+          "route": "refuse",
+          "reason_code": "unsupported_data_request"
+        }
+      }
+    },
+    {
+      "case_id": "S3E-030",
+      "expected_route": "refuse",
+      "matched": true,
+      "differences": [],
+      "question_parsing": {
+        "status": "succeeded",
+        "candidate": {
+          "raw_output": "{\"route\": \"refuse\", \"reason_code\": \"unsupported_question\"}",
+          "model_name": "deepseek-v4-flash"
+        },
+        "candidate_decision": {
+          "route": "refuse",
+          "reason_code": "unsupported_question"
+        },
+        "resolved_decision": {
+          "route": "refuse",
+          "reason_code": "unsupported_question"
+        }
+      }
+    }
+  ]
+}

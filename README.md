@@ -58,7 +58,7 @@ Stage2-U13 已使用 U12 的同一批 Top2 结果比较无门槛、`0.50`、`0.4
 
 Stage2 已于 2026-08-04 正式验收完成。U1 至 U13 建立了知识准备、在线 RAG 和离线评测三条链路；约 3 小时的阶段总复习重新串联了 U11 的人工标准、U12 的无门槛批量评测和 U13 的门槛实验。当前结论是“已完成可检索、可追溯、可生成、可引用、可评测并能表达部分资料不足的独立 RAG 实验闭环”，不表示已经达到生产可用，也不表示 `0.40` 是通用生产门槛。
 
-Stage3 第一组业务语义与安全数据底座已完成。S3-U1 已完成乙太 C 端内容获客与线索运营复盘语境、六个核心指标、回答/澄清/拒绝契约和完整智能问数数据流；S3-U2 已完成 `analytics` Schema 下内容、线索、阶段事件三个最小 ORM 模型及真实数据库约束验证；S3-U3 已使用固定的 3 条内容、8 条线索和 21 条阶段事件建立可人工核算的合成 Ground Truth，并完成六指标人工标准 SQL、数据库拒绝与业务语义异常矩阵；S3-U4 已建立 `analytics_safe` 三个显式列视图、独立 `yitai_analytics_reader`、专用 Session 工厂和最小权限初始化，并通过真实 reader 的允许/拒绝回归。S3-U1 至 U4 均已验收通过。S3-U5 已建立三路问题决策、受控结构化查询意图、跨字段合同、请求时间解析和固定澄清/拒绝提示，并通过 57 个独立回归案例，已于 2026-08-14 验收通过。S3-U6 已完成六指标语义上下文、三个安全视图 Schema 上下文、分层 SQL 生成 Prompt、原始候选合同和独立 probe；`deepseek-v4-flash` 的七条基础候选及一条过滤/内容分组/Top3 组合候选均通过人工逻辑对照，并已于 2026-08-15 正式验收通过。S3-U7 已使用固定版本 SQLGlot 完成单语句、只读结构、查询形状、安全对象、字段作用域、通配投影和函数白名单校验；76 个 U7 自动化案例覆盖九项拒绝原因、固定原因优先级和 U6 八条真实候选原文保持，已于 2026-08-17 正式验收通过。S3-U8 已由用户亲手完成严格结果 Schema 和受限执行服务第一版；37 个无数据库回归及 11 个真实 reader 集成案例覆盖固定身份、只读事务、事务内超时、流式 `max_rows + 1` 限量取数、结构化结果、失败分类、超时后恢复和 U6 八候选对 U3 Ground Truth。载入 reader 配置后的项目全量为 `339 passed, 1 warning`，用户已于 2026-08-19 正式验收通过。S3-U9 已完成确定性结果解释、指标口径、数据来源、适用性和失败合同；定向联合回归 `175 passed`，U6 至 U9 八条真实 reader 链路 `8 passed`，带 reader 项目全量 `495 passed, 2 warnings`，用户已于 2026-08-20 正式验收通过。S3-U10 已冻结 30 条人工评测基准：`16 query + 8 clarify + 6 refuse`，八个澄清原因和六个拒绝原因均各覆盖一次，结构、配额和事实回归为 `37 passed`，项目全量回归为 `494 passed, 38 skipped, 1 warning`；用户已于 2026-08-21 正式验收通过。当前尚未实现自然语言大模型路由或问数 API，也尚未运行 U11 批量评测。
+Stage3 第一组业务语义与安全数据底座已完成。S3-U1 已完成乙太 C 端内容获客与线索运营复盘语境、六个核心指标、回答/澄清/拒绝契约和完整智能问数数据流；S3-U2 已完成 `analytics` Schema 下内容、线索、阶段事件三个最小 ORM 模型及真实数据库约束验证；S3-U3 已使用固定的 3 条内容、8 条线索和 21 条阶段事件建立可人工核算的合成 Ground Truth，并完成六指标人工标准 SQL、数据库拒绝与业务语义异常矩阵；S3-U4 已建立 `analytics_safe` 三个显式列视图、独立 `yitai_analytics_reader`、专用 Session 工厂和最小权限初始化，并通过真实 reader 的允许/拒绝回归。S3-U1 至 U4 均已验收通过。S3-U5 已建立三路问题决策、受控结构化查询意图、跨字段合同、请求时间解析和固定澄清/拒绝提示，并通过 57 个独立回归案例，已于 2026-08-14 验收通过。S3-U6 已完成六指标语义上下文、三个安全视图 Schema 上下文、分层 SQL 生成 Prompt、原始候选合同和独立 probe；`deepseek-v4-flash` 的七条基础候选及一条过滤/内容分组/Top3 组合候选均通过人工逻辑对照，并已于 2026-08-15 正式验收通过。S3-U7 已使用固定版本 SQLGlot 完成单语句、只读结构、查询形状、安全对象、字段作用域、通配投影和函数白名单校验；76 个 U7 自动化案例覆盖九项拒绝原因、固定原因优先级和 U6 八条真实候选原文保持，已于 2026-08-17 正式验收通过。S3-U8 已由用户亲手完成严格结果 Schema 和受限执行服务第一版；37 个无数据库回归及 11 个真实 reader 集成案例覆盖固定身份、只读事务、事务内超时、流式 `max_rows + 1` 限量取数、结构化结果、失败分类、超时后恢复和 U6 八候选对 U3 Ground Truth。载入 reader 配置后的项目全量为 `339 passed, 1 warning`，用户已于 2026-08-19 正式验收通过。S3-U9 已完成确定性结果解释、指标口径、数据来源、适用性和失败合同；定向联合回归 `175 passed`，U6 至 U9 八条真实 reader 链路 `8 passed`，带 reader 项目全量 `495 passed, 2 warnings`，用户已于 2026-08-20 正式验收通过。S3-U10 已冻结 30 条人工评测基准：`16 query + 8 clarify + 6 refuse`，八个澄清原因和六个拒绝原因均各覆盖一次，结构、配额和事实回归为 `37 passed`，项目全量回归为 `494 passed, 38 skipped, 1 warning`；用户已于 2026-08-21 正式验收通过。S3-U11 已实现最小自然语言解析、双轨批量运行、八层端到端比较、五层人工意图诊断、错误分类和独立草稿报告。修复后真实 `deepseek-v4-flash` / reader 草稿已运行 30 条端到端与 16 条分层诊断；代表性输出与 138 项 SQL 语义要求均已审阅。最终汇总为端到端 `30/30`、安全终止 `14/14`、人工意图分层诊断 `15/16`；唯一分层失败源于模型生成未审核的 `UNION ALL` 结构并被 U7 拒绝。用户认可汇总结论后，最终报告已写入 `finalized=true`：端到端 `30/30`、安全终止 `14/14`、人工意图分层诊断 `15/16`；唯一分层失败仍为被 U7 拒绝的 `S3E-002 / UNION ALL`。用户已于 2026-08-23 正式确认 S3-U11 验收通过，本次提交完成 Git 收束；当前仍未实现问数 API。
 
 当前不包含：
 
@@ -349,7 +349,7 @@ set +a
 python -m pytest
 ```
 
-截至 S3-U9 正式验收，最近一次带真实 reader 的全量结果为 `495 passed, 2 warnings`；一个 warning 是既有第三方 TestClient 弃用提示，另一个是受限沙箱无法写入 pytest 缓存，均不影响测试通过。未配置 `ANALYTICS_READER_DATABASE_URL` 时，reader 集成测试会明确跳过，不会回退到高权限连接。
+截至 S3-U11 修复后草稿，最近一次带真实 reader 的全量结果为 `588 passed, 1 warning`；warning 是既有 Starlette/httpx 弃用提示，不影响测试通过。未配置 `ANALYTICS_READER_DATABASE_URL` 时，reader 集成测试会明确跳过，不会回退到高权限连接。
 
 当前测试覆盖：
 
@@ -372,7 +372,7 @@ python -m pytest
 - SQLAlchemy Session 的主键对象、单值、一列多行和多列行结构查询
 - 安全视图字段白名单、`3/8/21` 规模、7 月人工标准指标、reader 身份和有效权限，以及基础表读取、DML、DDL 和角色创建的越权拒绝
 
-当前测试不真实调用 DeepSeek API。AI 相关测试只覆盖本项目可控的 Prompt 组装和解析校验逻辑，避免测试结果受网络、余额、模型版本和模型输出波动影响。
+自动化测试不真实调用 DeepSeek API，只覆盖本项目可控的 Prompt、合同、编排、比较和解析校验逻辑，避免测试结果受网络、余额、模型版本和输出波动影响。显式运行真实 probe 或 U11 批量评测时才会读取本地模型配置并调用 DeepSeek，真实输出单独保存且不冒充稳定单元测试。
 
 Stage2-U11 检索评估集位于：
 
@@ -474,6 +474,7 @@ app/rag_citation_probe.py               Stage2-U9 带引用校验的 RAG 探针
 app/rag_comparison_probe.py             Stage2-U10/U13 固定 Prompt / 带门槛 RAG 对比探针
 app/rag_retrieval_evaluation_probe.py   Stage2-U12/U13 批量检索与门槛对比探针
 app/analytics_sql_generation_probe.py   Stage3-U6 八案例 SQL 候选生成探针，不执行 SQL
+app/analytics_evaluation_probe.py       Stage3-U11 真实双轨批量评测草稿入口
 app/services/knowledge_chunk_service.py Stage2-U4 已审核知识解析逻辑
 app/services/knowledge_import_service.py Stage2-U5 知识向量化与可重复同步
 app/services/knowledge_retrieval_service.py Stage2-U6/U13 top-k 语义检索与可选资料不足门槛
@@ -494,12 +495,18 @@ app/models/knowledge_chunk.py           Stage2-U5 知识片段 ORM 模型
 app/models/analytics/                   Stage3 内容、线索和阶段事件 ORM 模型
 app/schemas/analytics_query.py          Stage3-U5 三路决策与结构化查询意图合同
 app/schemas/analytics_evaluation.py     Stage3-U10 评测集外层结构与三类人工标准案例合同
+app/schemas/analytics_question_parsing.py Stage3-U11 自然语言解析候选与成功/失败合同
+app/schemas/analytics_evaluation_result.py Stage3-U11 实际轨迹、逐层判定、分层诊断与运行报告合同
+app/services/analytics_question_parsing_service.py Stage3-U11 自然语言三路解析 Prompt、模型调用与后端收束服务
+app/services/analytics_evaluation_comparison_service.py Stage3-U11 逐层比较、错误定位和汇总逻辑
+app/services/analytics_evaluation_run_service.py Stage3-U11 端到端与人工意图分层诊断编排
 app/db/init_db.py                       数据库建表初始化脚本
 app/db/seed_analytics.py                Stage3 固定合成分析数据初始化
 app/db/init_analytics_security.py       Stage3 安全视图、reader 和最小权限初始化
 app/sql/analytics/ground_truth_metrics.sql Stage3 六个核心指标人工标准 SQL
 app/sql/analytics/safe_views.sql        Stage3 三个显式列安全分析视图
 data/samples/                           脱敏样例数据
+data/evaluation_runs/                   与冻结人工标准分离的 U11 真实草稿和修复证据
 data/Stage2-RAG检索评估集-v0.json       Stage2-U11 人工检索评估基准
 data/Stage3-智能问数评测集-v0.json      Stage3-U10 已冻结数据问答人工评测基准
 docs/                                   学习决策和业务背景文档
@@ -533,6 +540,7 @@ docs/Stage3-U7-SQL解析与查询前安全校验记录.md SQL 解析、AST、作
 docs/Stage3-U8-受限执行与结构化结果记录.md reader 受限执行、超时、结果规模、结构化输出和真实集成结果（已验收）
 docs/Stage3-U9-结果解释、指标口径与数据来源记录.md 结果解释方案、输出合同、来源与失败边界（已验收）
 docs/Stage3-U10-数据问答评测集与人工标准答案记录.md 评测目标、人工标准、案例合同、核心案例与冻结边界（已验收）
+docs/Stage3-U11-批量评测、错误分类与安全回归记录.md 批量评测、错误定位、真实报告和安全回归记录（已验收）
 tests/                                  测试代码
 requirements.txt                        Python 依赖记录
 .env.example                            环境变量示例
@@ -542,7 +550,7 @@ requirements.txt                        Python 依赖记录
 
 ## 后续目标
 
-S3-U9 已于 2026-08-20 正式验收并以 commit `d5d93f2` 完成 Git 闭环。第一版采用“结构化事实合同＋确定性解释”，不调用大模型或实现模型润色；成功回答包含指标定义、查询意图、确定性中文摘要、原始结构化结果、安全来源和口径提示，失败回答只暴露受控原因与消息。S3-U10 已于 2026-08-21 冻结并正式验收全部 30 条人工标准：16 条可回答、8 条澄清、6 条拒绝；U11 必须把 `v0` 作为只读人工基准使用，尚未运行批量评测。
+S3-U9 已于 2026-08-20 正式验收并以 commit `d5d93f2` 完成 Git 闭环。第一版采用“结构化事实合同＋确定性解释”，不调用大模型或实现模型润色；成功回答包含指标定义、查询意图、确定性中文摘要、原始结构化结果、安全来源和口径提示，失败回答只暴露受控原因与消息。S3-U10 已于 2026-08-21 冻结并正式验收全部 30 条人工标准：16 条可回答、8 条澄清、6 条拒绝。S3-U11 已完成真实双轨批量草稿、针对性修复、代表性输出审阅、138 项 SQL 语义审阅和全量回归；最终报告、个人复盘、正式验收和 Git 收束均已完成；下一步进入 U12。`v0` 继续作为只读人工基准，当前不进入 U12。
 
 Stage3 不默认扩展 Stage2 RAG。只有后续出现结构化指标配置难以承载的业务知识，并且评测证明检索带来增量时，才重新评估 RAG 接入。
 

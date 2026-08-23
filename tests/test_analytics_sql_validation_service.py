@@ -250,6 +250,10 @@ def test_explicit_wildcard_variants_are_rejected(raw_sql: str) -> None:
         "SELECT now()",
         "SELECT current_date",
         "SELECT sum(1)",
+        (
+            "SELECT EXTRACT(EPOCH FROM established_at) "
+            "FROM analytics_safe.leads"
+        ),
         "SELECT timestamptz('2026-07-01T00:00:00+08:00')",
         "SELECT IF(TRUE, 1, 0)",
     ],
@@ -286,6 +290,14 @@ def test_disallowed_function_variants_are_rejected(raw_sql: str) -> None:
         (
             "WITH a(x) AS (VALUES (1)), b(y) AS (VALUES (2)) "
             "SELECT a.x, b.y FROM a CROSS JOIN b"
+        ),
+        (
+            "SELECT count(DISTINCT CASE WHEN EXISTS ("
+            "SELECT 1 FROM analytics_safe.lead_stage_events AS e "
+            "WHERE e.lead_id = l.lead_id "
+            "AND e.stage = 'wechat_added'"
+            ") THEN l.lead_id END) AS converted_count "
+            "FROM analytics_safe.leads AS l"
         ),
     ],
 )

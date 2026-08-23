@@ -87,6 +87,7 @@ ALLOWED_FUNCTION_NAMES = {
     "MIN",
     "PERCENTILE_CONT",
     "CAST",
+    "EXISTS",
 }
 
 

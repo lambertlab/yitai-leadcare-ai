@@ -691,3 +691,13 @@ SqlValidationDecision = Annotated[
 
 - 按 Unit Git 收束纪律提交 U7 已确认范围，并在学习工作区回填 commit 哈希和提交后状态；
 - Git 闭环后创建 U8 任务卡和独立学习笔记骨架，再进入受限执行与结构化结果学习。
+
+## U11 真实评测后的白名单补记
+
+2026-08-23 的 U11 真实批量评测暴露了两种此前未覆盖的 SQL 函数形态。经用户确认形成以下后续规则：
+
+- `EXISTS`（存在性判断）加入允许集合。它返回相关子查询是否至少存在一行，适合表达“某条线索是否曾出现目标阶段事件”；它被允许后仍必须通过安全对象、字段作用域、只读结构和数据库 reader 权限；
+- `EXTRACT`（从时间或日期中提取指定部分）继续拒绝。已观察候选用 `EXTRACT(EPOCH FROM interval)` 把推进用时变成数值秒，与 U9 `median_duration` 的 interval/timedelta 结果合同不一致，当前没有必要扩大已审核结果形状；
+- `EXISTS` 针对性接受案例和 `EXTRACT` 针对性拒绝案例已加入 U7 回归，当前 `tests/test_analytics_sql_validation_service.py` 为 `78 passed`。
+
+这次调整不是因为某个函数“语法上能运行”就放行，而是结合固定业务意图、结果合同和安全链路逐项审核；函数白名单仍然不是通用 PostgreSQL 函数列表。

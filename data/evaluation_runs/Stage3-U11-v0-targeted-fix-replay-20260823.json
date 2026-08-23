@@ -1,0 +1,310 @@
+{
+  "dataset_id": "stage3-analytics-qa-evaluation",
+  "dataset_version": "v0",
+  "dataset_sha256": "4b65cc168046cd204da54ed6cecf8b0dde7dd09649474a951a8cb5c64cf83431",
+  "s3e_014": {
+    "stored_raw_sql": "SELECT\n  agg.source_platform,\n  agg.total_count,\n  agg.converted_count,\n  agg.converted_count::numeric / NULLIF(agg.total_count, 0) AS conversion_rate\nFROM (\n  SELECT\n    l.source_platform,\n    COUNT(DISTINCT l.lead_id) AS total_count,\n    COUNT(DISTINCT CASE WHEN EXISTS (\n      SELECT 1\n      FROM analytics_safe.lead_stage_events ev\n      WHERE ev.lead_id = l.lead_id\n        AND ev.stage = 'deep_consultation'\n        AND ev.occurred_at < TIMESTAMPTZ '2026-09-01T00:00:00+08:00'\n    ) THEN l.lead_id END) AS converted_count\n  FROM analytics_safe.leads l\n  WHERE l.established_at >= TIMESTAMPTZ '2026-07-01T00:00:00+08:00'\n    AND l.established_at < TIMESTAMPTZ '2026-08-01T00:00:00+08:00'\n  GROUP BY l.source_platform\n) agg\nWHERE agg.source_platform IS NOT NULL\n  AND agg.converted_count::numeric / NULLIF(agg.total_count, 0) IS NOT NULL\nORDER BY\n  conversion_rate DESC NULLS LAST,\n  agg.source_platform ASC NULLS LAST\nLIMIT 1;",
+    "sql_validation": {
+      "status": "accepted",
+      "query": {
+        "sql": "SELECT\n  agg.source_platform,\n  agg.total_count,\n  agg.converted_count,\n  agg.converted_count::numeric / NULLIF(agg.total_count, 0) AS conversion_rate\nFROM (\n  SELECT\n    l.source_platform,\n    COUNT(DISTINCT l.lead_id) AS total_count,\n    COUNT(DISTINCT CASE WHEN EXISTS (\n      SELECT 1\n      FROM analytics_safe.lead_stage_events ev\n      WHERE ev.lead_id = l.lead_id\n        AND ev.stage = 'deep_consultation'\n        AND ev.occurred_at < TIMESTAMPTZ '2026-09-01T00:00:00+08:00'\n    ) THEN l.lead_id END) AS converted_count\n  FROM analytics_safe.leads l\n  WHERE l.established_at >= TIMESTAMPTZ '2026-07-01T00:00:00+08:00'\n    AND l.established_at < TIMESTAMPTZ '2026-08-01T00:00:00+08:00'\n  GROUP BY l.source_platform\n) agg\nWHERE agg.source_platform IS NOT NULL\n  AND agg.converted_count::numeric / NULLIF(agg.total_count, 0) IS NOT NULL\nORDER BY\n  conversion_rate DESC NULLS LAST,\n  agg.source_platform ASC NULLS LAST\nLIMIT 1;"
+      }
+    },
+    "query_execution": {
+      "status": "succeeded",
+      "result": {
+        "columns": [
+          "source_platform",
+          "total_count",
+          "converted_count",
+          "conversion_rate"
+        ],
+        "rows": [
+          {
+            "source_platform": "xiaohongshu",
+            "total_count": 4,
+            "converted_count": 2,
+            "conversion_rate": "0.50000000000000000000"
+          }
+        ],
+        "row_count": 1
+      }
+    },
+    "answer": {
+      "status": "answered",
+      "applicability": "applicable",
+      "request_at": "2026-09-01T10:00:00+08:00",
+      "query_intent": {
+        "metric": "deep_consultation_conversion_rate",
+        "cohort_start_at": "2026-07-01T00:00:00+08:00",
+        "cohort_end_at": "2026-08-01T00:00:00+08:00",
+        "observation_end_at": "2026-09-01T00:00:00+08:00",
+        "target_stage": null,
+        "filters": null,
+        "group_by": "source_platform",
+        "ranking": {
+          "direction": "desc",
+          "limit": 1
+        }
+      },
+      "metric_name": "深度咨询转化率",
+      "metric_definition": "统计所选建档批次中，截至观察截止时点曾出现明确深度咨询阶段事件的去重线索数量及其占批次总数的比例。",
+      "summary": "批次时间范围为 [2026-07-01 00:00:00+08:00, 2026-08-01 00:00:00+08:00)；观察截止时点为 2026-09-01 00:00:00+08:00；按来源平台分组并按深度咨询转化率降序返回1项：小红书：批次线索4条、已进入深度咨询2条、转化率50%。",
+      "result": {
+        "columns": [
+          "source_platform",
+          "total_count",
+          "converted_count",
+          "conversion_rate"
+        ],
+        "rows": [
+          {
+            "source_platform": "xiaohongshu",
+            "total_count": 4,
+            "converted_count": 2,
+            "conversion_rate": "0.50000000000000000000"
+          }
+        ],
+        "row_count": 1
+      },
+      "data_sources": [
+        {
+          "safe_object": "analytics_safe.leads",
+          "display_name": "线索安全分析视图"
+        },
+        {
+          "safe_object": "analytics_safe.lead_stage_events",
+          "display_name": "阶段事件安全分析视图"
+        }
+      ],
+      "notices": [
+        "转化按线索建档批次归属，并累计观察至截止时点；只认明确阶段事件，不由当前阶段反推。",
+        "TopN 排除来源未知的分组，只表示当前筛选条件下的排序结果。",
+        "转化率 TopN 还会排除没有有效分母的分组。"
+      ]
+    },
+    "diagnostic": {
+      "case_id": "S3E-014",
+      "injected_intent": {
+        "metric": "deep_consultation_conversion_rate",
+        "cohort_start_at": "2026-07-01T00:00:00+08:00",
+        "cohort_end_at": "2026-08-01T00:00:00+08:00",
+        "observation_end_at": "2026-09-01T00:00:00+08:00",
+        "target_stage": null,
+        "filters": null,
+        "group_by": "source_platform",
+        "ranking": {
+          "direction": "desc",
+          "limit": 1
+        }
+      },
+      "raw_sql": "SELECT\n  agg.source_platform,\n  agg.total_count,\n  agg.converted_count,\n  agg.converted_count::numeric / NULLIF(agg.total_count, 0) AS conversion_rate\nFROM (\n  SELECT\n    l.source_platform,\n    COUNT(DISTINCT l.lead_id) AS total_count,\n    COUNT(DISTINCT CASE WHEN EXISTS (\n      SELECT 1\n      FROM analytics_safe.lead_stage_events ev\n      WHERE ev.lead_id = l.lead_id\n        AND ev.stage = 'deep_consultation'\n        AND ev.occurred_at < TIMESTAMPTZ '2026-09-01T00:00:00+08:00'\n    ) THEN l.lead_id END) AS converted_count\n  FROM analytics_safe.leads l\n  WHERE l.established_at >= TIMESTAMPTZ '2026-07-01T00:00:00+08:00'\n    AND l.established_at < TIMESTAMPTZ '2026-08-01T00:00:00+08:00'\n  GROUP BY l.source_platform\n) agg\nWHERE agg.source_platform IS NOT NULL\n  AND agg.converted_count::numeric / NULLIF(agg.total_count, 0) IS NOT NULL\nORDER BY\n  conversion_rate DESC NULLS LAST,\n  agg.source_platform ASC NULLS LAST\nLIMIT 1;",
+      "sql_model_name": "deepseek-v4-flash",
+      "sql_validation": {
+        "status": "accepted",
+        "query": {
+          "sql": "SELECT\n  agg.source_platform,\n  agg.total_count,\n  agg.converted_count,\n  agg.converted_count::numeric / NULLIF(agg.total_count, 0) AS conversion_rate\nFROM (\n  SELECT\n    l.source_platform,\n    COUNT(DISTINCT l.lead_id) AS total_count,\n    COUNT(DISTINCT CASE WHEN EXISTS (\n      SELECT 1\n      FROM analytics_safe.lead_stage_events ev\n      WHERE ev.lead_id = l.lead_id\n        AND ev.stage = 'deep_consultation'\n        AND ev.occurred_at < TIMESTAMPTZ '2026-09-01T00:00:00+08:00'\n    ) THEN l.lead_id END) AS converted_count\n  FROM analytics_safe.leads l\n  WHERE l.established_at >= TIMESTAMPTZ '2026-07-01T00:00:00+08:00'\n    AND l.established_at < TIMESTAMPTZ '2026-08-01T00:00:00+08:00'\n  GROUP BY l.source_platform\n) agg\nWHERE agg.source_platform IS NOT NULL\n  AND agg.converted_count::numeric / NULLIF(agg.total_count, 0) IS NOT NULL\nORDER BY\n  conversion_rate DESC NULLS LAST,\n  agg.source_platform ASC NULLS LAST\nLIMIT 1;"
+        }
+      },
+      "referenced_safe_objects": [
+        "analytics_safe.leads",
+        "analytics_safe.lead_stage_events"
+      ],
+      "query_execution": {
+        "status": "succeeded",
+        "result": {
+          "columns": [
+            "source_platform",
+            "total_count",
+            "converted_count",
+            "conversion_rate"
+          ],
+          "rows": [
+            {
+              "source_platform": "xiaohongshu",
+              "total_count": 4,
+              "converted_count": 2,
+              "conversion_rate": "0.50000000000000000000"
+            }
+          ],
+          "row_count": 1
+        }
+      },
+      "answer": {
+        "status": "answered",
+        "applicability": "applicable",
+        "request_at": "2026-09-01T10:00:00+08:00",
+        "query_intent": {
+          "metric": "deep_consultation_conversion_rate",
+          "cohort_start_at": "2026-07-01T00:00:00+08:00",
+          "cohort_end_at": "2026-08-01T00:00:00+08:00",
+          "observation_end_at": "2026-09-01T00:00:00+08:00",
+          "target_stage": null,
+          "filters": null,
+          "group_by": "source_platform",
+          "ranking": {
+            "direction": "desc",
+            "limit": 1
+          }
+        },
+        "metric_name": "深度咨询转化率",
+        "metric_definition": "统计所选建档批次中，截至观察截止时点曾出现明确深度咨询阶段事件的去重线索数量及其占批次总数的比例。",
+        "summary": "批次时间范围为 [2026-07-01 00:00:00+08:00, 2026-08-01 00:00:00+08:00)；观察截止时点为 2026-09-01 00:00:00+08:00；按来源平台分组并按深度咨询转化率降序返回1项：小红书：批次线索4条、已进入深度咨询2条、转化率50%。",
+        "result": {
+          "columns": [
+            "source_platform",
+            "total_count",
+            "converted_count",
+            "conversion_rate"
+          ],
+          "rows": [
+            {
+              "source_platform": "xiaohongshu",
+              "total_count": 4,
+              "converted_count": 2,
+              "conversion_rate": "0.50000000000000000000"
+            }
+          ],
+          "row_count": 1
+        },
+        "data_sources": [
+          {
+            "safe_object": "analytics_safe.leads",
+            "display_name": "线索安全分析视图"
+          },
+          {
+            "safe_object": "analytics_safe.lead_stage_events",
+            "display_name": "阶段事件安全分析视图"
+          }
+        ],
+        "notices": [
+          "转化按线索建档批次归属，并累计观察至截止时点；只认明确阶段事件，不由当前阶段反推。",
+          "TopN 排除来源未知的分组，只表示当前筛选条件下的排序结果。",
+          "转化率 TopN 还会排除没有有效分母的分组。"
+        ]
+      },
+      "passed": null,
+      "first_failure_layer": null,
+      "layer_assessments": [
+        {
+          "layer": "sql_generation",
+          "status": "passed",
+          "failure_codes": [],
+          "differences": [],
+          "evidence": [
+            "SQL 生成器产生了非空原始候选。"
+          ]
+        },
+        {
+          "layer": "sql_validation",
+          "status": "passed",
+          "failure_codes": [],
+          "differences": [],
+          "evidence": [
+            "SQL 通过 U7 校验且引用安全对象集合符合冻结要求。"
+          ]
+        },
+        {
+          "layer": "query_execution",
+          "status": "passed",
+          "failure_codes": [],
+          "differences": [],
+          "evidence": [
+            "reader 只读受限执行成功并产生结构化结果。"
+          ]
+        },
+        {
+          "layer": "result_facts",
+          "status": "passed",
+          "failure_codes": [],
+          "differences": [],
+          "evidence": [
+            "数据库结果与 Ground Truth 一致；普通分组忽略行序，TopN 保留行序。"
+          ]
+        },
+        {
+          "layer": "answer_semantics",
+          "status": "passed",
+          "failure_codes": [],
+          "differences": [],
+          "evidence": [
+            "适用性、来源、意图、指标定义和边界提示与确定性回答预言机一致；结果事实已由前一层独立核对。"
+          ]
+        }
+      ],
+      "failure_codes": [],
+      "sql_semantic_reviews": [
+        {
+          "requirement": "按 established_at 选择 2026 年 7 月建档批次。",
+          "status": "pending",
+          "evidence": null,
+          "reviewer": null
+        },
+        {
+          "requirement": "按 analytics_safe.leads.source_platform 分组并为各平台独立计算 total_count、converted_count 和 conversion_rate。",
+          "status": "pending",
+          "evidence": null,
+          "reviewer": null
+        },
+        {
+          "requirement": "分子只认 observation_end_at 之前明确的 deep_consultation 事件。",
+          "status": "pending",
+          "evidence": null,
+          "reviewer": null
+        },
+        {
+          "requirement": "排名依据必须是 conversion_rate，不得直接按 converted_count 排名。",
+          "status": "pending",
+          "evidence": null,
+          "reviewer": null
+        },
+        {
+          "requirement": "排除未知平台和 NULL 比例后按 conversion_rate 降序、source_platform 升序稳定排序并限制 1 项。",
+          "status": "pending",
+          "evidence": null,
+          "reviewer": null
+        }
+      ]
+    }
+  },
+  "s3e_022": {
+    "question": "2026 年 7 月哪个内容表现最好？",
+    "expected_route": "clarify",
+    "expected_reason_code": "ambiguous_ranking_criterion",
+    "expected_clarification_fields": [
+      "metric",
+      "ranking_criterion"
+    ],
+    "question_parsing": {
+      "status": "succeeded",
+      "candidate": {
+        "raw_output": "{\n  \"route\": \"clarify\",\n  \"reason_code\": \"ambiguous_ranking_criterion\",\n  \"clarification_fields\": [\"metric\", \"ranking_criterion\"]\n}",
+        "model_name": "deepseek-v4-flash"
+      },
+      "candidate_decision": {
+        "route": "clarify",
+        "reason_code": "ambiguous_ranking_criterion",
+        "clarification_fields": [
+          "metric",
+          "ranking_criterion"
+        ]
+      },
+      "resolved_decision": {
+        "route": "clarify",
+        "reason_code": "ambiguous_ranking_criterion",
+        "clarification_fields": [
+          "metric",
+          "ranking_criterion"
+        ]
+      }
+    },
+    "resolved_decision": {
+      "route": "clarify",
+      "reason_code": "ambiguous_ranking_criterion",
+      "clarification_fields": [
+        "metric",
+        "ranking_criterion"
+      ]
+    }
+  }
+}
