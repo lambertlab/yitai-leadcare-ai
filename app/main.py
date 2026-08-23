@@ -6,6 +6,9 @@ from openai import OpenAIError
 from pydantic import BaseModel, field_validator
 from sqlalchemy import func, select
 
+from app.api.analytics_question_answering import (
+    router as analytics_question_answering_router,
+)
 from app.core.config import KEYWORDS, PROFESSIONAL_KEYWORDS
 from app.core.database import SessionLocal
 from app.models.lead_record import LeadRecord
@@ -20,6 +23,7 @@ from app.services.lead_text_service import (
 
 # 创建一个 Web 应用对象
 app = FastAPI()
+app.include_router(analytics_question_answering_router)
 
 class LeadTextStatsRequest(BaseModel):
     text: str
