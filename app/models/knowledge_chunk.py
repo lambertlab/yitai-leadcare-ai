@@ -5,7 +5,7 @@ from sqlalchemy import BigInteger, DateTime, Integer, String, Text, UniqueConstr
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import Base
+from app.core.database_base import Base
 
 
 class KnowledgeChunk(Base):

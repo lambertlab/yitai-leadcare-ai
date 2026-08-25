@@ -4,7 +4,7 @@ from sqlalchemy import BigInteger, Boolean, DateTime, Integer, String, Text, fun
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import Base
+from app.core.database_base import Base
 
 
 class LeadRecord(Base):

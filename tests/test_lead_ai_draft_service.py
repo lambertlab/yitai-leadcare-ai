@@ -1,12 +1,25 @@
+from unittest.mock import Mock
+
 import pytest
 
 from app.services.lead_ai_draft_service import (
     build_system_prompt,
     build_user_prompt,
+    generate_lead_ai_draft,
     build_lead_ai_draft_messages,
     parse_lead_ai_draft,
     VALID_CURRENT_STAGES,
 )
+
+
+VALID_DRAFT_JSON = """{
+  "draft_symptom_keywords": ["脖子酸"],
+  "draft_context_keywords": ["久坐"],
+  "draft_need_professional_follow_up": false,
+  "draft_summary": "用户提到久坐后脖子酸。",
+  "risk_notes": [],
+  "current_stage_suggestion": "小红书私信中"
+}"""
 
 
 def test_build_system_prompt():
@@ -38,6 +51,33 @@ def test_build_lead_ai_draft_messages():
     assert messages[1]["role"] == "user"
     assert "不做医疗诊断" in messages[0]["content"]
     assert "来源平台：小红书" in messages[1]["content"]
+
+
+def test_generate_lead_ai_draft_uses_explicit_runtime_dependencies():
+    client = Mock()
+    client.chat.completions.create.return_value.choices = [
+        Mock(message=Mock(content=VALID_DRAFT_JSON))
+    ]
+
+    draft = generate_lead_ai_draft(
+        "久坐后脖子酸",
+        source_platform="小红书",
+        source_note="科普笔记私信",
+        client=client,
+        model_name="runtime-model",
+    )
+
+    assert draft.draft_context_keywords == ["久坐"]
+    client.chat.completions.create.assert_called_once_with(
+        model="runtime-model",
+        messages=build_lead_ai_draft_messages(
+            "久坐后脖子酸",
+            "小红书",
+            "科普笔记私信",
+        ),
+        stream=False,
+        temperature=0.2,
+    )
 
 
 def test_parse_lead_ai_draft_success():

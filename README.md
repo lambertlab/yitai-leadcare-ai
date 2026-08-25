@@ -36,7 +36,7 @@
 
 ## 当前阶段
 
-当前已建立基础项目结构、命令行文本统计脚本、FastAPI 后端服务、PostgreSQL 线索记录表、DeepSeek 大模型 API 最小接入、独立 RAG 实验闭环和受控智能数据问答闭环。Stage1 至 Stage3 均已正式验收，下一阶段将在独立 Session 中先校准工程化包装范围。
+当前已建立基础项目结构、命令行文本统计脚本、FastAPI 后端服务、PostgreSQL 线索记录表、DeepSeek 大模型 API 最小接入、独立 RAG 实验闭环和受控智能数据问答闭环。Stage1 至 Stage3 均已正式验收，Stage4 正在补齐从代码到可部署交付之间的工程化能力。Stage4-U1 已建立集中配置、显式应用生命周期、进程级资源容器，以及存活/就绪健康语义；当前尚未完成 Docker 和 Compose 交付。
 
 当前线索文本 AI 能力定位为“线索整理草稿”：输入脱敏线索文本，返回候选症状关键词、上下文关键词、是否建议转专业人员复核、线索摘要、内部复核提醒和业务阶段建议。AI 草稿只返回给调用方，不直接写入数据库。智能问数作为独立能力，只在固定六指标和安全视图范围内返回聚合运营结果，不读取原始私信或敏感明细。
 
@@ -120,23 +120,22 @@ python -m app.db.init_analytics_security
 当前数据库连接示例见 `.env.example`：
 
 ```text
-DATABASE_URL=postgresql+psycopg://yitai:yitai_dev@localhost:5432/yitai_leadcare
+DATABASE_URL=postgresql+psycopg://yitai:your_primary_password_here@localhost:5432/yitai_leadcare
 ANALYTICS_READER_DATABASE_URL=postgresql+psycopg://yitai_analytics_reader:your_reader_password_here@localhost:5432/yitai_leadcare
 DEEPSEEK_API_KEY=your_deepseek_api_key_here
 DEEPSEEK_BASE_URL=https://api.deepseek.com
 DEEPSEEK_MODEL=deepseek-v4-flash
 ```
 
-真实 API Key 和 reader 密码应通过本地环境变量或未提交的 `.env` 配置，不应写入代码或提交到 Git。
+两个数据库密码和真实 API Key 应通过进程环境变量或未提交的 `.env` 配置，不应写入代码、镜像、日志或提交到 Git。正式 API 启动时要求三个密钥字段存在且结构合法；进程环境变量优先于仓库根目录的 `.env`，修改配置后需要重启进程。
 
-完成数据库、分析数据、安全视图和本地 `.env` 配置后，可以启动 FastAPI：
+完成数据库、分析数据、安全视图和本地 `.env` 配置后，从仓库根目录启动 FastAPI：
 
 ```bash
-set -a
-source .env
-set +a
 uvicorn app.main:app --reload
 ```
+
+应用启动时会读取并校验集中配置，创建两个惰性 SQLAlchemy Engine、两个 sessionmaker 和一个共享 DeepSeek Client；此时不连接 PostgreSQL，也不调用 DeepSeek。外部依赖是否具备接流量条件由 `/health/ready` 单独判断。
 
 智能问数公共入口为 `POST /analytics/questions`，调用方只提交自然语言问题：
 
@@ -161,28 +160,28 @@ python -m app.analytics_sql_generation_probe --case-id new_lead_count
 
 ### 本地 PostgreSQL 连接与查询速查
 
-当前本地开发环境的默认连接信息：
+当前本地开发环境的连接结构：
 
-| 项目 | 当前默认值 | 含义 |
+| 项目 | 当前值或来源 | 含义 |
 | --- | --- | --- |
 | Docker 容器 | `yitai-postgres` | 乙太项目的本地 PostgreSQL 容器 |
 | PostgreSQL 用户 | `yitai` | 本地开发数据库 role |
 | PostgreSQL 数据库 | `yitai_leadcare` | 乙太线索承接项目数据库 |
 | 主机 | `localhost` | Python 应用从 Mac 访问映射端口时使用 |
 | 端口 | `5432` | PostgreSQL 默认端口 |
-| 本地开发密码 | `yitai_dev` | 仅用于当前本地开发示例，不得复用到生产环境 |
+| 本地开发密码 | 未提交的 `.env` | 不能写入 README、代码或镜像 |
 
 项目名称使用 `yitai` 而不是 `taiyi`，是因为「乙太」的字符顺序是「乙（yi）+太（tai）」。`yitai_leadcare` 表示乙太项目中的线索承接数据库。
 
-默认 `DATABASE_URL` 见 `.env.example` 和 `app/core/database.py`：
+`DATABASE_URL` 结构示例见 `.env.example`：
 
 ```text
-postgresql+psycopg://yitai:yitai_dev@localhost:5432/yitai_leadcare
-                       ^       ^          ^       ^          ^
-                       用户    密码       主机    端口       数据库
+postgresql+psycopg://yitai:your_primary_password_here@localhost:5432/yitai_leadcare
+                       ^              ^                   ^       ^          ^
+                       用户           假密码占位值         主机    端口       数据库
 ```
 
-如果运行环境已显式设置 `DATABASE_URL`，则环境变量优先于 `app/core/database.py` 中的默认值。
+正式 FastAPI 应用通过 `AppSettings` 读取必填 `DATABASE_URL`，不使用 `app/core/database.py` 中的历史开发默认值。后者暂时只为尚未迁移的初始化脚本、实验 Probe 和既有集成测试保留，U3 编排初始化任务时再收束其运行配置。
 
 直接在容器内执行一条 SQL：
 
@@ -236,6 +235,8 @@ python -m uvicorn app.main:app --reload
 
 ```text
 http://127.0.0.1:8000/health
+http://127.0.0.1:8000/health/live
+http://127.0.0.1:8000/health/ready
 http://127.0.0.1:8000/docs
 ```
 
@@ -243,19 +244,36 @@ http://127.0.0.1:8000/docs
 
 ```text
 GET  /health
+GET  /health/live
+GET  /health/ready
 POST /lead-text/stats
 POST /lead-text/stats/file
 POST /lead-records
 GET  /lead-records
 GET  /lead-records/summary
 POST /lead-records/ai-draft
+POST /analytics/questions
 ```
 
-`GET /health` 用于确认服务是否正常，预期返回：
+`GET /health` 是存活兼容入口，与 `GET /health/live` 一样只确认进程仍能处理基本 HTTP 请求，不访问 PostgreSQL、不调用 DeepSeek：
 
 ```json
-{"status": "ok"}
+{"status": "alive"}
 ```
+
+`GET /health/ready` 会分别检查主数据库能否访问 `public.lead_records`，以及固定 reader 身份、只读事务和三个 `analytics_safe` 视图。全部通过时返回 HTTP `200`；任一失败时返回不含底层异常的 HTTP `503`：
+
+```json
+{
+  "status": "not_ready",
+  "components": {
+    "primary_database": "ready",
+    "analytics_reader": "not_ready"
+  }
+}
+```
+
+健康检查不真实调用 DeepSeek，因此 `ready` 不承诺模型供应商此刻一定可用。模型 Key 失效、账户问题或供应商故障仍由真实请求按受控失败合同表达。详细配置、生命周期和健康边界见 [Stage4-U1 学习记录](docs/Stage4-U1-生产配置合同与健康语义记录.md)。
 
 `POST /lead-text/stats` 用于统计线索文本。请求示例：
 

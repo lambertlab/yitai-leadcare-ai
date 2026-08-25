@@ -1,16 +1,20 @@
 from datetime import datetime
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile
 from openai import OpenAIError
 from pydantic import BaseModel, field_validator
 from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
+from app.api.dependencies import get_app_runtime, get_primary_database_session
+from app.api.health import router as health_router
 from app.api.analytics_question_answering import (
     router as analytics_question_answering_router,
 )
 from app.core.config import KEYWORDS, PROFESSIONAL_KEYWORDS
-from app.core.database import SessionLocal
+from app.core.runtime import AppRuntime, app_lifespan
 from app.models.lead_record import LeadRecord
 from app.services.lead_ai_draft_service import LeadAiDraft, generate_lead_ai_draft
 from app.services.lead_text_service import (
@@ -21,8 +25,9 @@ from app.services.lead_text_service import (
     find_keywords,
 )
 
-# 创建一个 Web 应用对象
-app = FastAPI()
+# 创建一个带显式资源生命周期的 Web 应用对象
+app = FastAPI(lifespan=app_lifespan)
+app.include_router(health_router)
 app.include_router(analytics_question_answering_router)
 
 class LeadTextStatsRequest(BaseModel):
@@ -115,12 +120,6 @@ class LeadAiDraftRequest(BaseModel):
         return value
 
 
-# 声明一个 GET 接口，路径是 /health
-@app.get("/health")
-def health_check():
-    # “"status": "ok"” 是一个 dict，用{}包装起来后，FastAPI 会自动将其转成 JSON 响应
-    return {"status": "ok"}
-
 @app.post("/lead-text/stats", response_model=LeadTextStatsResponse)
 def lead_text_stats(request: LeadTextStatsRequest):
     text = request.text
@@ -149,7 +148,10 @@ async def lead_text_stats_from_file(file: UploadFile = File(...)):
     return result
 
 @app.post("/lead-records", response_model=LeadRecordCreateResponse)
-def create_lead_record(request: LeadRecordCreateRequest):
+def create_lead_record(
+    request: LeadRecordCreateRequest,
+    db: Annotated[Session, Depends(get_primary_database_session)],
+):
     stats = build_lead_text_stats(request.raw_text)
 
     record = LeadRecord(
@@ -166,8 +168,6 @@ def create_lead_record(request: LeadRecordCreateRequest):
         non_empty_line_count=stats["non_empty_line_count"],
     )
 
-    # 创建一个数据库会话
-    db = SessionLocal()
     try:
         # 将Python对象加入待保存队列
         db.add(record)
@@ -192,69 +192,67 @@ def create_lead_record(request: LeadRecordCreateRequest):
     except Exception:
         db.rollback()
         raise
-    finally:
-        db.close()
 
 @app.get("/lead-records", response_model=list[LeadRecordListItem])
 def list_lead_records(
+    db: Annotated[Session, Depends(get_primary_database_session)],
     need_follow_up: bool | None = Query(default=None, alias="need_professional_follow_up"),
 ):
-    db = SessionLocal()
-    try:
-        stmt = select(LeadRecord).order_by(LeadRecord.id.desc())
+    stmt = select(LeadRecord).order_by(LeadRecord.id.desc())
 
-        if need_follow_up is not None:
-            stmt = stmt.where(LeadRecord.need_professional_follow_up.is_(need_follow_up))
+    if need_follow_up is not None:
+        stmt = stmt.where(LeadRecord.need_professional_follow_up.is_(need_follow_up))
 
-        records = db.execute(stmt).scalars().all()
+    records = db.execute(stmt).scalars().all()
 
-        return [
-            {
-                "id": record.id,
-                "source_platform": record.source_platform,
-                "source_note": record.source_note,
-                "symptom_keywords": record.symptom_keywords,
-                "matched_keywords": record.matched_keywords,
-                "current_stage": record.current_stage,
-                "need_professional_follow_up": record.need_professional_follow_up,
-                "char_count": record.char_count,
-                "line_count": record.line_count,
-                "non_empty_line_count": record.non_empty_line_count,
-                "created_at": record.created_at,
-            }
-            for record in records
-        ]
-    finally:
-        db.close()
+    return [
+        {
+            "id": record.id,
+            "source_platform": record.source_platform,
+            "source_note": record.source_note,
+            "symptom_keywords": record.symptom_keywords,
+            "matched_keywords": record.matched_keywords,
+            "current_stage": record.current_stage,
+            "need_professional_follow_up": record.need_professional_follow_up,
+            "char_count": record.char_count,
+            "line_count": record.line_count,
+            "non_empty_line_count": record.non_empty_line_count,
+            "created_at": record.created_at,
+        }
+        for record in records
+    ]
 
 @app.get("/lead-records/summary", response_model=LeadRecordSummaryResponse)
-def summarize_lead_records():
-    db = SessionLocal()
-    try:
-        total_count = db.execute(
-            select(func.count()).select_from(LeadRecord)
-        ).scalar_one()
+def summarize_lead_records(
+    db: Annotated[Session, Depends(get_primary_database_session)],
+):
+    total_count = db.execute(
+        select(func.count()).select_from(LeadRecord)
+    ).scalar_one()
 
-        need_follow_up_count = db.execute(
-            select(func.count())
-            .select_from(LeadRecord)
-            .where(LeadRecord.need_professional_follow_up.is_(True))
-        ).scalar_one()
+    need_follow_up_count = db.execute(
+        select(func.count())
+        .select_from(LeadRecord)
+        .where(LeadRecord.need_professional_follow_up.is_(True))
+    ).scalar_one()
 
-        return {
-            "total_count": total_count,
-            "need_professional_follow_up_count": need_follow_up_count,
-        }
-    finally:
-        db.close()
+    return {
+        "total_count": total_count,
+        "need_professional_follow_up_count": need_follow_up_count,
+    }
 
 @app.post("/lead-records/ai-draft", response_model=LeadAiDraft)
-def create_lead_ai_draft(request: LeadAiDraftRequest):
+def create_lead_ai_draft(
+    request: LeadAiDraftRequest,
+    runtime: Annotated[AppRuntime, Depends(get_app_runtime)],
+):
     try:
         return generate_lead_ai_draft(
             request.text,
             source_platform=request.source_platform,
             source_note=request.source_note,
+            client=runtime.deepseek_client,
+            model_name=runtime.settings.deepseek_model,
         )
     except OpenAIError as e:
         raise HTTPException(status_code=502, detail="调用大模型服务失败") from e

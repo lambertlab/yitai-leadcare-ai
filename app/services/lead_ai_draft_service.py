@@ -1,8 +1,5 @@
-import os
-
+from openai import OpenAI
 from pydantic import BaseModel, field_validator
-
-from app.core.deepseek import get_deepseek_client
 
 
 class LeadAiDraft(BaseModel):
@@ -106,12 +103,18 @@ def build_lead_ai_draft_messages(text: str, source_platform: str, source_note: s
     ]
 
 
-def generate_lead_ai_draft(text: str, source_platform: str, source_note: str):
+def generate_lead_ai_draft(
+    text: str,
+    source_platform: str,
+    source_note: str,
+    *,
+    client: OpenAI,
+    model_name: str,
+):
     # 负责调用 DeepSeek，并拿到模型返回内容
-    client = get_deepseek_client()
     messages = build_lead_ai_draft_messages(text, source_platform, source_note)
     response = client.chat.completions.create(
-        model=os.getenv("DEEPSEEK_MODEL", "deepseek-v4-flash"),
+        model=model_name,
         messages=messages,
         stream=False,
         temperature=0.2,

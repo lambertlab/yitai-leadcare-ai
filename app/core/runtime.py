@@ -1,0 +1,85 @@
+from collections.abc import AsyncIterator
+from contextlib import ExitStack, asynccontextmanager
+from dataclasses import dataclass
+
+from fastapi import FastAPI
+from openai import OpenAI
+from sqlalchemy import create_engine
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.core.settings import AppSettings, get_settings
+
+
+@dataclass(frozen=True)
+class AppRuntime:
+    settings: AppSettings
+    primary_engine: Engine
+    primary_session_factory: sessionmaker[Session]
+    analytics_reader_engine: Engine
+    analytics_reader_session_factory: sessionmaker[Session]
+    deepseek_client: OpenAI
+
+
+def create_app_runtime(settings: AppSettings) -> AppRuntime:
+    """资源创建"""
+    with ExitStack() as cleanup:
+        database_url = settings.database_url.get_secret_value()
+        primary_engine = create_engine(database_url)
+        cleanup.callback(primary_engine.dispose)
+        primary_session_factory = sessionmaker(
+            bind=primary_engine,
+            autoflush=False,
+            autocommit=False,
+        )
+
+        analytics_reader_database_url = settings.analytics_reader_database_url.get_secret_value()
+        analytics_reader_engine = create_engine(analytics_reader_database_url)
+        cleanup.callback(analytics_reader_engine.dispose)
+        analytics_reader_session_factory = sessionmaker(
+            bind=analytics_reader_engine,
+            autoflush=False,
+            autocommit=False,
+        )
+
+        deepseek_api_key = settings.deepseek_api_key.get_secret_value()
+        deepseek_base_url = str(settings.deepseek_base_url)
+        deepseek_client = OpenAI(
+            api_key=deepseek_api_key,
+            base_url=deepseek_base_url,
+        )
+        cleanup.callback(deepseek_client.close)
+
+        runtime = AppRuntime(
+            settings=settings,
+            primary_engine=primary_engine,
+            primary_session_factory=primary_session_factory,
+            analytics_reader_engine=analytics_reader_engine,
+            analytics_reader_session_factory=analytics_reader_session_factory,
+            deepseek_client=deepseek_client,
+        )
+        cleanup.pop_all()
+        return runtime
+
+
+def close_app_runtime(runtime: AppRuntime) -> None:
+    """资源关闭"""
+    with ExitStack() as cleanup:
+        cleanup.callback(runtime.primary_engine.dispose)
+        cleanup.callback(runtime.analytics_reader_engine.dispose)
+        cleanup.callback(runtime.deepseek_client.close)
+
+
+@asynccontextmanager
+async def app_lifespan(app: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    runtime = create_app_runtime(settings)
+    app.state.runtime = runtime
+
+    try:
+        yield
+    finally:
+        try:
+            close_app_runtime(runtime)
+        finally:
+            del app.state.runtime

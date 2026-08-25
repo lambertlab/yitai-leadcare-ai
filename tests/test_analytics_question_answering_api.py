@@ -243,13 +243,12 @@ def test_unavailable_runtime_returns_503_without_calling_service(
     answering_mock.assert_not_called()
 
 
-def test_runtime_provider_fails_closed_without_model_configuration(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(
-        analytics_question_answering,
-        "get_deepseek_client",
-        Mock(side_effect=RuntimeError("缺少 API Key")),
-    )
+def test_runtime_provider_reuses_process_scoped_resources() -> None:
+    app_runtime = Mock()
+    app_runtime.settings.deepseek_model = MODEL_NAME
 
-    assert get_analytics_question_runtime() is None
+    runtime = get_analytics_question_runtime(app_runtime)
+
+    assert runtime.client is app_runtime.deepseek_client
+    assert runtime.model_name == MODEL_NAME
+    assert runtime.session_factory is app_runtime.analytics_reader_session_factory

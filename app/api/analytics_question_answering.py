@@ -1,6 +1,5 @@
 """提供智能问数公共 HTTP 路由及其生产运行依赖。"""
 
-import os
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated
@@ -9,7 +8,8 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, Response, status
 from openai import OpenAI
 
-from app.core.deepseek import get_deepseek_client
+from app.api.dependencies import get_app_runtime
+from app.core.runtime import AppRuntime
 from app.schemas.analytics_question_answering import (
     AnalyticsQuestionFailed,
     AnalyticsQuestionFailureReasonCode,
@@ -23,8 +23,6 @@ from app.services.analytics_question_answering_service import (
 )
 from app.services.analytics_question_parsing_service import BUSINESS_TIMEZONE
 
-
-DEFAULT_DEEPSEEK_MODEL = "deepseek-v4-flash"
 
 router = APIRouter(prefix="/analytics", tags=["智能问数"])
 
@@ -43,20 +41,14 @@ def get_analytics_request_at() -> datetime:
     return datetime.now(ZoneInfo(BUSINESS_TIMEZONE))
 
 
-def get_analytics_question_runtime() -> AnalyticsQuestionRuntime | None:
-    """从服务端环境创建问数运行依赖，失败时返回不可用信号。"""
-    try:
-        client = get_deepseek_client()
-        model_name = os.getenv("DEEPSEEK_MODEL", DEFAULT_DEEPSEEK_MODEL)
-    except Exception:
-        return None
-
-    if not model_name.strip():
-        return None
-
+def get_analytics_question_runtime(
+    app_runtime: Annotated[AppRuntime, Depends(get_app_runtime)],
+) -> AnalyticsQuestionRuntime:
+    """从进程级 Runtime 取得正式问数所需的共享资源。"""
     return AnalyticsQuestionRuntime(
-        client=client,
-        model_name=model_name,
+        client=app_runtime.deepseek_client,
+        model_name=app_runtime.settings.deepseek_model,
+        session_factory=app_runtime.analytics_reader_session_factory,
     )
 
 
