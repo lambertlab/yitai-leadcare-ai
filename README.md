@@ -36,7 +36,7 @@
 
 ## 当前阶段
 
-当前已建立基础项目结构、命令行文本统计脚本、FastAPI 后端服务、PostgreSQL 线索记录表、DeepSeek 大模型 API 最小接入、独立 RAG 实验闭环和受控智能数据问答闭环。Stage1 至 Stage3 均已正式验收，Stage4 正在补齐从代码到可部署交付之间的工程化能力。Stage4-U1 已建立集中配置、显式应用生命周期、进程级资源容器，以及存活/就绪健康语义；当前尚未完成 Docker 和 Compose 交付。
+当前已建立基础项目结构、命令行文本统计脚本、FastAPI 后端服务、PostgreSQL 线索记录表、DeepSeek 大模型 API 最小接入、独立 RAG 实验闭环和受控智能数据问答闭环。Stage1 至 Stage3 均已正式验收，Stage4 正在补齐从代码到可部署交付之间的工程化能力。Stage4-U1 已建立集中配置、显式应用生命周期、进程级资源容器，以及存活/就绪健康语义；Stage4-U2 已完成 FastAPI 应用镜像、非 root 运行身份、在线/离线依赖边界、镜像内容排除和单容器正反向烟雾验证。当前尚未完成 PostgreSQL、初始化任务与 API 的 Compose 交付。
 
 当前线索文本 AI 能力定位为“线索整理草稿”：输入脱敏线索文本，返回候选症状关键词、上下文关键词、是否建议转专业人员复核、线索摘要、内部复核提醒和业务阶段建议。AI 草稿只返回给调用方，不直接写入数据库。智能问数作为独立能力，只在固定六指标和安全视图范围内返回聚合运营结果，不读取原始私信或敏感明细。
 
@@ -231,6 +231,18 @@ docker exec yitai-postgres \
 python -m uvicorn app.main:app --reload
 ```
 
+Stage4-U2 已可以构建正式 API runtime 镜像：
+
+```bash
+docker build --progress=plain \
+  -t yitai-leadcare-ai:s4-u2-runtime \
+  .
+```
+
+镜像使用 `requirements-runtime.txt`，只承载当前 `app.main:app` 正式 HTTP 服务所需依赖；`requirements.txt` 继续服务本地开发、全量测试、Stage2 embedding 和离线评测。镜像默认以 `app_user` 启动 Uvicorn，不包含 `.env`、`.venv`、`.git`、测试、文档或离线数据。
+
+U2 已使用明确假配置验证单应用容器：`/health/live` 返回 200，数据库不可达时 `/health/ready` 安全返回 503，无外部依赖的 `/lead-text/stats` 返回 200，停止容器时 lifespan 完成 shutdown。该镜像尚未包含 PostgreSQL 或初始化任务，不能描述成完整一键部署；Compose、容器间网络和隔离数据卷留在 Stage4-U3。详细构建、依赖取舍和验证证据见 [Stage4-U2 学习记录](docs/Stage4-U2-FastAPI应用容器化记录.md)。
+
 启动后可以访问：
 
 ```text
@@ -391,7 +403,7 @@ set +a
 python -m pytest
 ```
 
-截至 S3-U12 真实公共接口验证，最近一次带真实 reader 的全量结果为 `623 passed, 1 warning`；warning 是既有 Starlette/httpx 弃用提示，不影响测试通过。未配置 `ANALYTICS_READER_DATABASE_URL` 时，38 个 reader 集成测试会明确跳过，不会回退到高权限连接；当前无 reader 全量基线为 `585 passed, 38 skipped, 1 warning`。
+截至 S4-U2，最近一次带真实 reader 的全量结果仍为 S3-U12 的 `623 passed, 1 warning`；S4-U2 镜像收束后的无 reader 全量结果为 `615 passed, 38 skipped, 1 warning`。38 个 reader 集成测试在未载入真实 reader 配置时会明确跳过，不会回退到高权限连接；warning 是既有 Starlette/httpx 弃用提示，不影响测试通过。
 
 当前测试覆盖：
 
@@ -503,6 +515,8 @@ python -m app.rag_comparison_probe
 
 ```text
 app/main.py                             FastAPI 应用入口和当前 API
+Dockerfile                              Stage4-U2 FastAPI runtime 镜像构建合同
+.dockerignore                           Stage4-U2 构建上下文、密钥和本机环境排除边界
 app/api/analytics_question_answering.py Stage3-U12 智能问数公共路由与生产依赖装配
 app/services/lead_text_service.py       线索文本统计逻辑
 app/services/lead_ai_draft_service.py   AI 线索整理草稿逻辑
@@ -587,8 +601,11 @@ docs/Stage3-U9-结果解释、指标口径与数据来源记录.md 结果解释�
 docs/Stage3-U10-数据问答评测集与人工标准答案记录.md 评测目标、人工标准、案例合同、核心案例与冻结边界（已验收）
 docs/Stage3-U11-批量评测、错误分类与安全回归记录.md 批量评测、错误定位、真实报告和安全回归记录（已验收）
 docs/Stage3-U12-FastAPI接口、全量回归与阶段验收记录.md 公共接口、生产编排、真实输出与阶段验收记录（已验收）
+docs/Stage4-U1-生产配置合同与健康语义记录.md 集中配置、资源生命周期和存活/就绪边界（已验收）
+docs/Stage4-U2-FastAPI应用容器化记录.md Dockerfile、依赖拆分、镜像和容器验证记录（已验收）
 tests/                                  测试代码
 requirements.txt                        Python 依赖记录
+requirements-runtime.txt                FastAPI 正式应用镜像运行依赖
 .env.example                            环境变量示例
 ```
 
@@ -598,7 +615,7 @@ requirements.txt                        Python 依赖记录
 
 Stage3 的十二个 Unit、总复习和阶段级正式验收均已完成。验收基线包含 `POST /analytics/questions`、30 条冻结人工标准、最终双轨评测报告和带 reader 全量回归 `623 passed, 1 warning`；U10 `v0` 继续保持只读人工基准，不进入生产请求主链。
 
-下一步由独立 Stage4 Session 结合目标岗位市场、路线规划和当前仓库现状，先提出工程化包装的业务目标、优先级、Unit 分组、验收标准与明确不做项，得到用户确认后再实施。当前 README 不预先承诺 Docker Compose 一键启动、日志成本、限流、SSE、监控或演示材料中的任何一项必然进入 Stage4。
+Stage4-U1 与 U2 已正式验收。下一步 S4-U3 将建立 PostgreSQL、初始化任务与 FastAPI 的 Compose 可重复启动闭环；当前应用镜像不复用历史数据库来冒充完整部署成功。日志、Token/成本、超时/重试、CI 和演示交付按已确认的后续 Unit 逐步推进；Redis、队列、SSE、应用限流、Kubernetes 和公网发布不属于当前 Stage4 实现范围。
 
 Stage3 不默认扩展 Stage2 RAG。只有后续出现结构化指标配置难以承载的业务知识，并且评测证明检索带来增量时，才重新评估 RAG 接入。
 
