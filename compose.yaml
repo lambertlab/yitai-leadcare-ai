@@ -1,0 +1,46 @@
+services:
+  db:
+    image: pgvector/pgvector:0.8.5-pg16-trixie
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+    healthcheck:
+      test: pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-15432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  db-init:
+    build:
+      context: .
+    image: yitai-leadcare-ai:s4-u3-runtime
+    environment:
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/${POSTGRES_DB:?POSTGRES_DB is required}"
+      ANALYTICS_READER_DATABASE_URL: "postgresql+psycopg://yitai_analytics_reader:${ANALYTICS_READER_PASSWORD:?ANALYTICS_READER_PASSWORD is required}@db:5432/${POSTGRES_DB:?POSTGRES_DB is required}"
+    command: ["python", "-m", "app.db.bootstrap"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+    image: yitai-leadcare-ai:s4-u3-runtime
+    environment:
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/${POSTGRES_DB:?POSTGRES_DB is required}"
+      ANALYTICS_READER_DATABASE_URL: "postgresql+psycopg://yitai_analytics_reader:${ANALYTICS_READER_PASSWORD:?ANALYTICS_READER_PASSWORD is required}@db:5432/${POSTGRES_DB:?POSTGRES_DB is required}"
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?DEEPSEEK_API_KEY is required}
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-18000}:8000"
+
+volumes:
+  postgres_data:

@@ -36,7 +36,7 @@
 
 ## 当前阶段
 
-当前已建立基础项目结构、命令行文本统计脚本、FastAPI 后端服务、PostgreSQL 线索记录表、DeepSeek 大模型 API 最小接入、独立 RAG 实验闭环和受控智能数据问答闭环。Stage1 至 Stage3 均已正式验收，Stage4 正在补齐从代码到可部署交付之间的工程化能力。Stage4-U1 已建立集中配置、显式应用生命周期、进程级资源容器，以及存活/就绪健康语义；Stage4-U2 已完成 FastAPI 应用镜像、非 root 运行身份、在线/离线依赖边界、镜像内容排除和单容器正反向烟雾验证。当前尚未完成 PostgreSQL、初始化任务与 API 的 Compose 交付。
+当前已建立基础项目结构、命令行文本统计脚本、FastAPI 后端服务、PostgreSQL 线索记录表、DeepSeek 大模型 API 最小接入、独立 RAG 实验闭环和受控智能数据问答闭环。Stage1 至 Stage3 均已正式验收，Stage4 正在补齐从代码到可部署交付之间的工程化能力。Stage4-U1 已建立集中配置、显式应用生命周期、进程级资源容器，以及存活/就绪健康语义；Stage4-U2 已完成 FastAPI 应用镜像、非 root 运行身份、在线/离线依赖边界、镜像内容排除和单容器正反向烟雾验证。Stage4-U3 已建立 PostgreSQL、一次性初始化任务与 API 的三服务 Compose 交付，并通过隔离首次启动、数据卷持久化、初始化失败门禁、配置源排障、三路公共问数和全量回归，已于 2026-08-26 通过用户验收。
 
 当前线索文本 AI 能力定位为“线索整理草稿”：输入脱敏线索文本，返回候选症状关键词、上下文关键词、是否建议转专业人员复核、线索摘要、内部复核提醒和业务阶段建议。AI 草稿只返回给调用方，不直接写入数据库。智能问数作为独立能力，只在固定六指标和安全视图范围内返回聚合运营结果，不读取原始私信或敏感明细。
 
@@ -78,6 +78,63 @@ Stage3 已于 2026-08-24 正式验收完成。约 3 小时的阶段总复习重�
 - 真实生产环境的身份认证、多租户行级隔离、审计、监控告警、高可用和长期并发验证
 
 ## 当前能运行什么
+
+### 推荐：使用 Compose 启动隔离完整系统
+
+首次使用时，复制本地模板并只在未提交的 `.env.compose` 中填写三个密钥字段：
+
+```bash
+cp .env.compose.example .env.compose
+```
+
+本地 PostgreSQL 管理密码和 reader 密码只使用字母、数字、下划线或连字符，避免在第一版连接 URL 中产生编码歧义。不要把 `.env.compose` 、真实 Key 或密码提交到 Git。
+
+构建并启动隔离的 PostgreSQL、一次性初始化任务和 FastAPI：
+
+```bash
+scripts/compose-local up --build -d
+scripts/compose-local ps -a
+```
+
+`scripts/compose-local` 是很薄的 Compose 入口：它固定使用项目名 `yitai-leadcare-ai-u3`、`compose.yaml` 和 `.env.compose`，并先移除调用进程中的同名环境变量，防止旧值在 Compose 插值时遮蔽显式配置文件。它不隐藏 Compose 概念；后续的 `up`、`ps`、`logs` 和 `down` 仍是原生 Compose 子命令。
+
+首次启动的预期顺序是：
+
+```text
+db healthy
+-> db-init 完成 vector、建表、3/8/21 合成数据、reader/安全视图后 exit 0
+-> api started
+```
+
+运行不打印密钥、但会真实调用 DeepSeek 三次的烟雾验证：
+
+```bash
+scripts/smoke-compose
+```
+
+它会校验 live、ready，以及三类公共业务结果：
+
+- `answered`（已回答）：2026 年 7 月新增线索为 6 条；
+- `clarification_required / missing_metric`（需要澄清 / 缺少指标）：只给时间不猜指标；
+- `refused / medical_judgment_request`（已拒绝 / 请求医疗判断）：不生成诊断或治疗建议。
+
+默认本机入口：
+
+```text
+API:        http://127.0.0.1:18000
+OpenAPI:    http://127.0.0.1:18000/docs
+PostgreSQL: 127.0.0.1:15432
+```
+
+停止并删除容器与默认网络，但保留 PostgreSQL 命名卷：
+
+```bash
+scripts/compose-local down
+```
+
+只有确定要清空该隔离环境的 PostgreSQL 数据时，才使用 `scripts/compose-local down --volumes`。普通容器重建不会删除命名卷，也不会操作历史 `yitai-postgres` 或 `yitai_pgdata`。
+
+### 本机虚拟环境开发方式
 
 先激活虚拟环境，并安装依赖：
 
@@ -241,7 +298,7 @@ docker build --progress=plain \
 
 镜像使用 `requirements-runtime.txt`，只承载当前 `app.main:app` 正式 HTTP 服务所需依赖；`requirements.txt` 继续服务本地开发、全量测试、Stage2 embedding 和离线评测。镜像默认以 `app_user` 启动 Uvicorn，不包含 `.env`、`.venv`、`.git`、测试、文档或离线数据。
 
-U2 已使用明确假配置验证单应用容器：`/health/live` 返回 200，数据库不可达时 `/health/ready` 安全返回 503，无外部依赖的 `/lead-text/stats` 返回 200，停止容器时 lifespan 完成 shutdown。该镜像尚未包含 PostgreSQL 或初始化任务，不能描述成完整一键部署；Compose、容器间网络和隔离数据卷留在 Stage4-U3。详细构建、依赖取舍和验证证据见 [Stage4-U2 学习记录](docs/Stage4-U2-FastAPI应用容器化记录.md)。
+U2 已使用明确假配置验证单应用容器：`/health/live` 返回 200，数据库不可达时 `/health/ready` 安全返回 503，无外部依赖的 `/lead-text/stats` 返回 200，停止容器时 lifespan 完成 shutdown。U3 已在该镜像基础上补齐 PostgreSQL、一次性初始化任务、Compose 默认网络和项目专属数据卷；详细构建和镜像边界见 [Stage4-U2 学习记录](docs/Stage4-U2-FastAPI应用容器化记录.md)，完整编排与验证证据见 [Stage4-U3 学习记录](docs/Stage4-U3-Compose编排、初始化与烟雾验证记录.md)。
 
 启动后可以访问：
 
@@ -403,7 +460,7 @@ set +a
 python -m pytest
 ```
 
-截至 S4-U2，最近一次带真实 reader 的全量结果仍为 S3-U12 的 `623 passed, 1 warning`；S4-U2 镜像收束后的无 reader 全量结果为 `615 passed, 38 skipped, 1 warning`。38 个 reader 集成测试在未载入真实 reader 配置时会明确跳过，不会回退到高权限连接；warning 是既有 Starlette/httpx 弃用提示，不影响测试通过。
+截至 S4-U3，明确指向 U3 隔离 PostgreSQL 和真实 reader 的项目全量结果为 `657 passed, 1 warning`。warning 是既有 Starlette/httpx 弃用提示，不影响测试通过。未载入 reader 配置时，相关集成测试会明确跳过，不会回退到高权限连接。
 
 当前测试覆盖：
 
@@ -603,6 +660,9 @@ docs/Stage3-U11-批量评测、错误分类与安全回归记录.md 批量评测
 docs/Stage3-U12-FastAPI接口、全量回归与阶段验收记录.md 公共接口、生产编排、真实输出与阶段验收记录（已验收）
 docs/Stage4-U1-生产配置合同与健康语义记录.md 集中配置、资源生命周期和存活/就绪边界（已验收）
 docs/Stage4-U2-FastAPI应用容器化记录.md Dockerfile、依赖拆分、镜像和容器验证记录（已验收）
+docs/Stage4-U3-Compose编排、初始化与烟雾验证记录.md 三服务编排、隔离数据卷、初始化门禁和烟雾验证（已验收）
+scripts/compose-local                  固定项目名与配置源的本地 Compose 入口
+scripts/smoke-compose                  live、ready 和三路公共问数烟雾验证
 tests/                                  测试代码
 requirements.txt                        Python 依赖记录
 requirements-runtime.txt                FastAPI 正式应用镜像运行依赖
@@ -615,7 +675,7 @@ requirements-runtime.txt                FastAPI 正式应用镜像运行依赖
 
 Stage3 的十二个 Unit、总复习和阶段级正式验收均已完成。验收基线包含 `POST /analytics/questions`、30 条冻结人工标准、最终双轨评测报告和带 reader 全量回归 `623 passed, 1 warning`；U10 `v0` 继续保持只读人工基准，不进入生产请求主链。
 
-Stage4-U1 与 U2 已正式验收。下一步 S4-U3 将建立 PostgreSQL、初始化任务与 FastAPI 的 Compose 可重复启动闭环；当前应用镜像不复用历史数据库来冒充完整部署成功。日志、Token/成本、超时/重试、CI 和演示交付按已确认的后续 Unit 逐步推进；Redis、队列、SSE、应用限流、Kubernetes 和公网发布不属于当前 Stage4 实现范围。
+Stage4-U1 至 U3 已正式验收，第一组“可部署与可重复启动”学习与工程目标成立。下一组将按既定范围进入请求级结构化日志、模型 Token/成本观测和显式超时/有限重试；CI 和演示交付保留在第三组。Redis、队列、SSE、应用限流、Kubernetes 和公网发布不属于当前 Stage4 实现范围。
 
 Stage3 不默认扩展 Stage2 RAG。只有后续出现结构化指标配置难以承载的业务知识，并且评测证明检索带来增量时，才重新评估 RAG 接入。
 

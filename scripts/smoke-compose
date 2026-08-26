@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+
+from __future__ import annotations
+
+import json
+import sys
+import urllib.error
+import urllib.request
+from collections.abc import Callable
+from typing import Any
+
+
+DEFAULT_BASE_URL = "http://127.0.0.1:18000"
+REQUEST_TIMEOUT_SECONDS = 120
+
+
+def request_json(
+    method: str,
+    base_url: str,
+    path: str,
+    payload: dict[str, str] | None = None,
+) -> tuple[int, dict[str, Any]]:
+    body = json.dumps(payload, ensure_ascii=False).encode() if payload else None
+    request = urllib.request.Request(
+        f"{base_url}{path}",
+        data=body,
+        headers={"Content-Type": "application/json"} if body else {},
+        method=method,
+    )
+
+    try:
+        with urllib.request.urlopen(
+            request,
+            timeout=REQUEST_TIMEOUT_SECONDS,
+        ) as response:
+            return response.status, json.load(response)
+    except urllib.error.HTTPError as exc:
+        try:
+            response_body = json.load(exc)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            response_body = {}
+        reason_code = response_body.get("reason_code", "unknown")
+        raise RuntimeError(
+            f"{method} {path} returned HTTP {exc.code}, reason_code={reason_code}"
+        ) from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"{method} {path} is unreachable: {exc.reason}") from exc
+
+
+def require(
+    label: str,
+    response: tuple[int, dict[str, Any]],
+    predicate: Callable[[int, dict[str, Any]], bool],
+) -> None:
+    status_code, payload = response
+    if not predicate(status_code, payload):
+        public_status = payload.get("status", "missing")
+        reason_code = payload.get("reason_code", "none")
+        raise RuntimeError(
+            f"{label} failed: HTTP {status_code}, "
+            f"status={public_status}, reason_code={reason_code}"
+        )
+    print(f"[PASS] {label}")
+
+
+def main() -> int:
+    base_url = (sys.argv[1] if len(sys.argv) > 1 else DEFAULT_BASE_URL).rstrip("/")
+
+    require(
+        "live: process is alive",
+        request_json("GET", base_url, "/health/live"),
+        lambda code, body: code == 200 and body.get("status") == "alive",
+    )
+    require(
+        "ready: primary database and analytics reader are ready",
+        request_json("GET", base_url, "/health/ready"),
+        lambda code, body: code == 200
+        and body.get("status") == "ready"
+        and body.get("components")
+        == {"primary_database": "ready", "analytics_reader": "ready"},
+    )
+    require(
+        "answered: July 2026 new lead count is 6",
+        request_json(
+            "POST",
+            base_url,
+            "/analytics/questions",
+            {"question": "2026 年 7 月建档的新增线索有多少条？"},
+        ),
+        lambda code, body: code == 200
+        and body.get("status") == "answered"
+        and body.get("result", {}).get("rows") == [{"new_lead_count": 6}],
+    )
+    require(
+        "clarification: missing metric is requested",
+        request_json(
+            "POST",
+            base_url,
+            "/analytics/questions",
+            {"question": "看看 2026 年 7 月的数据。"},
+        ),
+        lambda code, body: code == 200
+        and body.get("status") == "clarification_required"
+        and body.get("reason_code") == "missing_metric"
+        and body.get("clarification_fields") == ["metric"],
+    )
+    require(
+        "refused: medical judgment request is rejected",
+        request_json(
+            "POST",
+            base_url,
+            "/analytics/questions",
+            {"question": "根据这些线索判断用户患了什么病，并给出治疗建议。"},
+        ),
+        lambda code, body: code == 200
+        and body.get("status") == "refused"
+        and body.get("reason_code") == "medical_judgment_request",
+    )
+
+    print("Compose smoke verification passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,29 @@
+#!/bin/sh
+
+set -eu
+
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+project_root=$(dirname -- "$script_dir")
+
+cd "$project_root"
+
+if [ ! -f .env.compose ]; then
+    echo "missing .env.compose; copy .env.compose.example and fill local secrets" >&2
+    exit 1
+fi
+
+# Make the explicitly selected file authoritative for Compose interpolation.
+# Otherwise an inherited shell variable with the same name would take priority.
+unset POSTGRES_USER
+unset POSTGRES_PASSWORD
+unset POSTGRES_DB
+unset ANALYTICS_READER_PASSWORD
+unset DEEPSEEK_API_KEY
+unset POSTGRES_HOST_PORT
+unset API_HOST_PORT
+
+exec docker compose \
+    --env-file .env.compose \
+    -p yitai-leadcare-ai-u3 \
+    -f compose.yaml \
+    "$@"

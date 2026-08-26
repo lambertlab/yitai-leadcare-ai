@@ -1,3 +1,4 @@
+from sqlalchemy import text
 from sqlalchemy.schema import CreateSchema
 
 from app.core.database import Base, engine
@@ -16,6 +17,9 @@ ANALYTICS_SCHEMA = "analytics"
 def init_db():
     """创建分析 Schema 以及所有已注册的数据库表。"""
     with engine.begin() as connection:
+        connection.execute(
+            text("CREATE EXTENSION IF NOT EXISTS vector")
+        )
         connection.execute(CreateSchema(ANALYTICS_SCHEMA, if_not_exists=True))
         Base.metadata.create_all(bind=connection)
 
