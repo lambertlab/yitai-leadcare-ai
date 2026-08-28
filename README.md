@@ -2,6 +2,8 @@
 
 乙太医学 C端线索承接与复盘助手。
 
+> 第一次使用或所有服务都未启动时，直接查看：[从零启动完整服务](#从零启动完整服务)。
+
 ## 项目定位
 
 本项目来自乙太医学 C端获客验证场景，当前处于 FastAPI 最小后端服务阶段。
@@ -36,7 +38,7 @@
 
 ## 当前阶段
 
-当前已建立基础项目结构、命令行文本统计脚本、FastAPI 后端服务、PostgreSQL 线索记录表、DeepSeek 大模型 API 最小接入、独立 RAG 实验闭环和受控智能数据问答闭环。Stage1 至 Stage3 均已正式验收，Stage4 正在补齐从代码到可部署交付之间的工程化能力。Stage4-U1 已建立集中配置、显式应用生命周期、进程级资源容器，以及存活/就绪健康语义；Stage4-U2 已完成 FastAPI 应用镜像、非 root 运行身份、在线/离线依赖边界、镜像内容排除和单容器正反向烟雾验证。Stage4-U3 已建立 PostgreSQL、一次性初始化任务与 API 的三服务 Compose 交付，并通过隔离首次启动、数据卷持久化、初始化失败门禁、配置源排障、三路公共问数和全量回归，已于 2026-08-26 通过用户验收。
+当前已建立基础项目结构、命令行文本统计脚本、FastAPI 后端服务、PostgreSQL 线索记录表、DeepSeek 大模型 API 最小接入、独立 RAG 实验闭环和受控智能数据问答闭环。Stage1 至 Stage3 均已正式验收，Stage4 正在补齐从代码到可部署交付之间的工程化能力。Stage4-U1 已建立集中配置、显式应用生命周期、进程级资源容器，以及存活/就绪健康语义；Stage4-U2 已完成 FastAPI 应用镜像、非 root 运行身份、在线/离线依赖边界、镜像内容排除和单容器正反向烟雾验证；Stage4-U3 已建立 PostgreSQL、一次性初始化任务与 API 的三服务 Compose 交付，并通过隔离首次启动、数据卷持久化、初始化失败门禁、配置源排障、三路公共问数和全量回归，已于 2026-08-26 通过用户验收。Stage4-U4 已实现请求 ID、单行 JSON 完成日志、智能问数业务结果映射和安全异常日志，并通过真实 Compose 回答/422 日志、敏感信息扫描、U1 至 U3 延迟复习和 `641 passed, 38 skipped` 全量回归，已于 2026-08-28 通过用户验收。
 
 当前线索文本 AI 能力定位为“线索整理草稿”：输入脱敏线索文本，返回候选症状关键词、上下文关键词、是否建议转专业人员复核、线索摘要、内部复核提醒和业务阶段建议。AI 草稿只返回给调用方，不直接写入数据库。智能问数作为独立能力，只在固定六指标和安全视图范围内返回聚合运营结果，不读取原始私信或敏感明细。
 
@@ -77,22 +79,62 @@ Stage3 已于 2026-08-24 正式验收完成。约 3 小时的阶段总复习重�
 - 对每个线上新问题自动持有 Ground Truth 并证明完整 SQL 业务语义正确
 - 真实生产环境的身份认证、多租户行级隔离、审计、监控告警、高可用和长期并发验证
 
-## 当前能运行什么
+## 从零启动完整服务
 
-### 推荐：使用 Compose 启动隔离完整系统
+本节适用于 Docker 容器当前全部未启动的情况。无论项目命名数据卷已经存在，还是第一次运行尚未创建数据卷，入口命令都相同；不需要分别手工启动 PostgreSQL、`db-init` 或 Uvicorn。
 
-首次使用时，复制本地模板并只在未提交的 `.env.compose` 中填写三个密钥字段：
+### 0. 准备条件和本地配置
+
+确认 Docker Desktop 已经启动，并在终端进入项目仓库：
+
+```bash
+cd /Users/lambertlab/Documents/Projects/YiTaiMedic/yitai-leadcare-ai
+docker compose version
+```
+
+首次使用且 `.env.compose` 尚不存在时，复制本地模板：
 
 ```bash
 cp .env.compose.example .env.compose
 ```
 
+如果 `.env.compose` 已经存在，不要再次复制覆盖；直接检查其中三个密钥字段已经填写：
+
+```text
+POSTGRES_PASSWORD
+ANALYTICS_READER_PASSWORD
+DEEPSEEK_API_KEY
+```
+
 本地 PostgreSQL 管理密码和 reader 密码只使用字母、数字、下划线或连字符，避免在第一版连接 URL 中产生编码歧义。不要把 `.env.compose` 、真实 Key 或密码提交到 Git。
 
-构建并启动隔离的 PostgreSQL、一次性初始化任务和 FastAPI：
+### 1. 一条命令启动整个系统
+
+构建最新应用镜像，并启动隔离的 PostgreSQL、一次性初始化任务和 FastAPI：
 
 ```bash
 scripts/compose-local up --build -d
+```
+
+这一个入口会按 `compose.yaml` 自动完成：
+
+```text
+读取 .env.compose
+-> 构建应用镜像
+-> 创建 Compose 项目网络
+-> 不存在时创建 postgres_data 数据卷
+-> 启动 db 并等待 healthy
+-> 运行一次 db-init 并等待 exit 0
+-> 启动 api
+```
+
+不需要另开终端手工执行数据库初始化或 `python -m uvicorn`。
+
+### 2. 判断是否启动成功
+
+查看包括一次性任务在内的全部容器状态：
+
+```bash
 scripts/compose-local ps -a
 ```
 
@@ -106,6 +148,18 @@ db healthy
 -> api started
 ```
 
+最终状态应满足：
+
+```text
+db        Up / healthy
+db-init   Exited (0)
+api       Up
+```
+
+`db-init` 成功退出不是故障；它是完成初始化后应当结束的一次性任务。若它不是退出码 0，API 不应启动，应先查看 `scripts/compose-local logs db-init`。
+
+### 3. 运行烟雾验证
+
 运行不打印密钥、但会真实调用 DeepSeek 三次的烟雾验证：
 
 ```bash
@@ -118,6 +172,8 @@ scripts/smoke-compose
 - `clarification_required / missing_metric`（需要澄清 / 缺少指标）：只给时间不猜指标；
 - `refused / medical_judgment_request`（已拒绝 / 请求医疗判断）：不生成诊断或治疗建议。
 
+### 4. 访问服务和查看日志
+
 默认本机入口：
 
 ```text
@@ -126,6 +182,20 @@ OpenAPI:    http://127.0.0.1:18000/docs
 PostgreSQL: 127.0.0.1:15432
 ```
 
+持续查看 U4 API 结构化日志：
+
+```bash
+scripts/compose-local logs -f --tail=20 api
+```
+
+按 `Ctrl+C` 只会退出日志跟随，不会停止容器。查看所有服务的已有日志可以使用：
+
+```bash
+scripts/compose-local logs --tail=100
+```
+
+### 5. 停止完整系统
+
 停止并删除容器与默认网络，但保留 PostgreSQL 命名卷：
 
 ```bash
@@ -133,6 +203,8 @@ scripts/compose-local down
 ```
 
 只有确定要清空该隔离环境的 PostgreSQL 数据时，才使用 `scripts/compose-local down --volumes`。普通容器重建不会删除命名卷，也不会操作历史 `yitai-postgres` 或 `yitai_pgdata`。
+
+## 其他运行方式
 
 ### 本机虚拟环境开发方式
 
@@ -298,7 +370,7 @@ docker build --progress=plain \
 
 镜像使用 `requirements-runtime.txt`，只承载当前 `app.main:app` 正式 HTTP 服务所需依赖；`requirements.txt` 继续服务本地开发、全量测试、Stage2 embedding 和离线评测。镜像默认以 `app_user` 启动 Uvicorn，不包含 `.env`、`.venv`、`.git`、测试、文档或离线数据。
 
-U2 已使用明确假配置验证单应用容器：`/health/live` 返回 200，数据库不可达时 `/health/ready` 安全返回 503，无外部依赖的 `/lead-text/stats` 返回 200，停止容器时 lifespan 完成 shutdown。U3 已在该镜像基础上补齐 PostgreSQL、一次性初始化任务、Compose 默认网络和项目专属数据卷；详细构建和镜像边界见 [Stage4-U2 学习记录](docs/Stage4-U2-FastAPI应用容器化记录.md)，完整编排与验证证据见 [Stage4-U3 学习记录](docs/Stage4-U3-Compose编排、初始化与烟雾验证记录.md)。
+U2 已使用明确假配置验证单应用容器：`/health/live` 返回 200，数据库不可达时 `/health/ready` 安全返回 503，无外部依赖的 `/lead-text/stats` 返回 200，停止容器时 lifespan 完成 shutdown。U3 已在该镜像基础上补齐 PostgreSQL、一次性初始化任务、Compose 默认网络和项目专属数据卷；U4 在真实 Compose 中为每次请求返回 `X-Request-ID` 并输出一条安全 JSON 完成日志。详细构建和镜像边界见 [Stage4-U2 学习记录](docs/Stage4-U2-FastAPI应用容器化记录.md)，完整编排与验证证据见 [Stage4-U3 学习记录](docs/Stage4-U3-Compose编排、初始化与烟雾验证记录.md)，请求链与日志合同见 [Stage4-U4 学习记录](docs/Stage4-U4-请求关联与结构化日志记录.md)。
 
 启动后可以访问：
 
@@ -661,6 +733,7 @@ docs/Stage3-U12-FastAPI接口、全量回归与阶段验收记录.md 公共接�
 docs/Stage4-U1-生产配置合同与健康语义记录.md 集中配置、资源生命周期和存活/就绪边界（已验收）
 docs/Stage4-U2-FastAPI应用容器化记录.md Dockerfile、依赖拆分、镜像和容器验证记录（已验收）
 docs/Stage4-U3-Compose编排、初始化与烟雾验证记录.md 三服务编排、隔离数据卷、初始化门禁和烟雾验证（已验收）
+docs/Stage4-U4-请求关联与结构化日志记录.md 请求 ID、ASGI 请求链、业务状态、安全日志和真实 Compose 证据（已验收）
 scripts/compose-local                  固定项目名与配置源的本地 Compose 入口
 scripts/smoke-compose                  live、ready 和三路公共问数烟雾验证
 tests/                                  测试代码
@@ -675,7 +748,7 @@ requirements-runtime.txt                FastAPI 正式应用镜像运行依赖
 
 Stage3 的十二个 Unit、总复习和阶段级正式验收均已完成。验收基线包含 `POST /analytics/questions`、30 条冻结人工标准、最终双轨评测报告和带 reader 全量回归 `623 passed, 1 warning`；U10 `v0` 继续保持只读人工基准，不进入生产请求主链。
 
-Stage4-U1 至 U3 已正式验收，第一组“可部署与可重复启动”学习与工程目标成立。下一组将按既定范围进入请求级结构化日志、模型 Token/成本观测和显式超时/有限重试；CI 和演示交付保留在第三组。Redis、队列、SSE、应用限流、Kubernetes 和公网发布不属于当前 Stage4 实现范围。
+Stage4-U1 至 U4 已正式验收。第一组“可部署与可重复启动”学习与工程目标成立，U4 请求级结构化日志完成了实现、自动化、真实 Compose 和延迟复习；后续按既定范围进入模型 Token/成本观测和显式超时/有限重试。CI 和演示交付保留在第三组。Redis、队列、SSE、应用限流、Kubernetes 和公网发布不属于当前 Stage4 实现范围。
 
 Stage3 不默认扩展 Stage2 RAG。只有后续出现结构化指标配置难以承载的业务知识，并且评测证明检索带来增量时，才重新评估 RAG 接入。
 

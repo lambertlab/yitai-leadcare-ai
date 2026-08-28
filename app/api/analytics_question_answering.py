@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from openai import OpenAI
 
 from app.api.dependencies import get_app_runtime
@@ -52,6 +52,16 @@ def get_analytics_question_runtime(
     )
 
 
+def _set_request_outcome(
+    request: Request,
+    result: AnalyticsQuestionResponse,
+) -> None:
+    """把受控问数结果写入本次请求状态，供外层日志中间件读取。"""
+    request.state.business_status = result.status
+    if isinstance(result, AnalyticsQuestionFailed):
+        request.state.failure_reason_code = result.reason_code.value
+
+
 @router.post(
     "/questions",
     response_model=AnalyticsQuestionResponse,
@@ -63,7 +73,8 @@ def get_analytics_question_runtime(
     },
 )
 def ask_analytics_question(
-    request: AnalyticsQuestionRequest,
+    payload: AnalyticsQuestionRequest,
+    http_request: Request,
     response: Response,
     request_at: Annotated[datetime, Depends(get_analytics_request_at)],
     runtime: Annotated[
@@ -74,18 +85,21 @@ def ask_analytics_question(
     """接收一个自然语言问题并返回四类公共问数结果之一。"""
     if runtime is None:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-        return build_analytics_question_failure_response(
+        result = build_analytics_question_failure_response(
             reason_code=AnalyticsQuestionFailureReasonCode.SERVICE_UNAVAILABLE,
             request_at=request_at,
         )
+        _set_request_outcome(http_request, result)
+        return result
 
     result = answer_analytics_question(
-        question=request.question,
+        question=payload.question,
         request_at=request_at,
         client=runtime.client,
         model_name=runtime.model_name,
         session_factory=runtime.session_factory,
     )
+    _set_request_outcome(http_request, result)
     if isinstance(result, AnalyticsQuestionFailed):
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return result

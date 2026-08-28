@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_app_runtime, get_primary_database_session
 from app.api.health import router as health_router
+from app.api.request_logging import RequestLoggingMiddleware
 from app.api.analytics_question_answering import (
     router as analytics_question_answering_router,
 )
@@ -27,6 +28,7 @@ from app.services.lead_text_service import (
 
 # 创建一个带显式资源生命周期的 Web 应用对象
 app = FastAPI(lifespan=app_lifespan)
+app.add_middleware(RequestLoggingMiddleware)
 app.include_router(health_router)
 app.include_router(analytics_question_answering_router)
 

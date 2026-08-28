@@ -1,4 +1,9 @@
+import json
+import logging
+from contextlib import contextmanager
 from datetime import datetime
+from io import StringIO
+from typing import Iterator
 from unittest.mock import Mock
 
 import pytest
@@ -11,6 +16,7 @@ from app.api.analytics_question_answering import (
     get_analytics_request_at,
 )
 from app.main import app
+from app.core.logging_config import JsonFormatter, REQUEST_LOGGER_NAME
 from app.schemas.analytics_answer import AnalyticsAnswerApplicability
 from app.schemas.analytics_query import (
     ClarificationField,
@@ -33,6 +39,37 @@ from app.services.analytics_question_answering_service import (
 REQUEST_AT = datetime.fromisoformat("2026-08-23T12:00:00+08:00")
 MODEL_NAME = "deepseek-v4-flash-fake"
 QUESTION = "2026 年 7 月新增了多少条线索？"
+
+
+@contextmanager
+def _capture_request_logs() -> Iterator[StringIO]:
+    """把真实 API 的请求完成日志临时写入测试内存流。"""
+    logger = logging.getLogger(REQUEST_LOGGER_NAME)
+    original_handlers = logger.handlers[:]
+    original_level = logger.level
+    original_propagate = logger.propagate
+    original_disabled = logger.disabled
+    stream = StringIO()
+    handler = logging.StreamHandler(stream)
+    handler.setFormatter(JsonFormatter())
+    logger.handlers = [handler]
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+    logger.disabled = False
+    try:
+        yield stream
+    finally:
+        logger.handlers = original_handlers
+        logger.setLevel(original_level)
+        logger.propagate = original_propagate
+        logger.disabled = original_disabled
+
+
+def _read_single_request_log(stream: StringIO) -> dict[str, object]:
+    """解析一次真实 API 调用产生的唯一请求完成日志。"""
+    log_lines = stream.getvalue().splitlines()
+    assert len(log_lines) == 1
+    return json.loads(log_lines[0])
 
 
 @pytest.fixture(autouse=True)
@@ -174,13 +211,17 @@ def test_business_result_returns_200(
         answering_mock,
     )
 
-    response = TestClient(app).post(
-        "/analytics/questions",
-        json={"question": f"  {QUESTION}  "},
-    )
+    with _capture_request_logs() as stream:
+        response = TestClient(app).post(
+            "/analytics/questions",
+            json={"question": f"  {QUESTION}  "},
+        )
 
+    request_log = _read_single_request_log(stream)
     assert response.status_code == 200
     assert response.json()["status"] == expected_status
+    assert request_log["business_status"] == expected_status
+    assert "failure_reason_code" not in request_log
     answering_call = answering_mock.call_args.kwargs
     assert answering_call["question"] == QUESTION
     assert answering_call["request_at"] == REQUEST_AT
@@ -201,11 +242,13 @@ def test_controlled_system_failure_returns_503(
         Mock(return_value=public_failure),
     )
 
-    response = TestClient(app).post(
-        "/analytics/questions",
-        json={"question": QUESTION},
-    )
+    with _capture_request_logs() as stream:
+        response = TestClient(app).post(
+            "/analytics/questions",
+            json={"question": QUESTION},
+        )
 
+    request_log = _read_single_request_log(stream)
     assert response.status_code == 503
     response_body = response.json()
     assert response_body == public_failure.model_dump(mode="json")
@@ -218,6 +261,8 @@ def test_controlled_system_failure_returns_503(
     assert "select" not in response.text.lower()
     assert "raw_sql" not in response.text
     assert "traceback" not in response.text.lower()
+    assert request_log["business_status"] == "failed"
+    assert request_log["failure_reason_code"] == "sql_validation_failed"
 
 
 def test_unavailable_runtime_returns_503_without_calling_service(
@@ -232,15 +277,19 @@ def test_unavailable_runtime_returns_503_without_calling_service(
         answering_mock,
     )
 
-    response = TestClient(app).post(
-        "/analytics/questions",
-        json={"question": QUESTION},
-    )
+    with _capture_request_logs() as stream:
+        response = TestClient(app).post(
+            "/analytics/questions",
+            json={"question": QUESTION},
+        )
 
+    request_log = _read_single_request_log(stream)
     assert response.status_code == 503
     assert response.json()["reason_code"] == "service_unavailable"
     assert response.json()["request_at"] == REQUEST_AT.isoformat()
     answering_mock.assert_not_called()
+    assert request_log["business_status"] == "failed"
+    assert request_log["failure_reason_code"] == "service_unavailable"
 
 
 def test_runtime_provider_reuses_process_scoped_resources() -> None:

@@ -8,6 +8,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.logging_config import setup_application_logging
 from app.core.settings import AppSettings, get_settings
 
 
@@ -72,6 +73,7 @@ def close_app_runtime(runtime: AppRuntime) -> None:
 
 @asynccontextmanager
 async def app_lifespan(app: FastAPI) -> AsyncIterator[None]:
+    setup_application_logging()
     settings = get_settings()
     runtime = create_app_runtime(settings)
     app.state.runtime = runtime

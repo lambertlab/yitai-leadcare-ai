@@ -609,6 +609,32 @@ FastAPI 启动
 - 当前对象 `frozen=True`，不能在原对象上“手动重新配置”。开发测试可以 `get_settings.cache_clear()` 后重新调用，正式运行采用重启进程；
 - 密码错误、数据库离线、reader 角色未创建和视图缺失属于就绪检查，而不是配置初始化。
 
+### U1 至 U3 延迟复习补强：配置如何进入 Compose 容器
+
+2026-08-28 在 U4 第一条真实 Compose 请求日志出现后进行延迟主动提取，发现用户能够分别理解 `.env`、`AppSettings`、Docker 和 Compose，但尚未把宿主机配置进入容器和 Python 进程的关系连成完整链路。定点补强后的正式关系为：
+
+```text
+Mac 上的 .env.compose
+-> docker compose --env-file 显式读取
+-> 对 compose.yaml 中的 ${...} 做宿主机侧插值
+-> service.environment 定义容器应获得的环境变量
+-> 创建容器时注入环境变量
+-> API 进程启动并进入 lifespan
+-> 无参数 get_settings() 构造 AppSettings
+-> BaseSettings 优先读取进程环境变量
+-> create_app_runtime(settings) 创建 Engine、sessionmaker 和 DeepSeek Client
+```
+
+`.env.compose` 的文件名没有自动加载能力；它由 `--env-file .env.compose` 显式交给 Compose。该文件被 `.dockerignore` 排除，不进入镜像或容器；容器只取得 Compose 注入的最终环境变量。容器中的 `model_config.env_file=".env"` 也不会读取 Mac 上的 `.env.compose`。
+
+宿主机已有同名环境变量时，其 Compose 插值优先级高于 `--env-file` 中的值。本项目曾因 Codex 进程保留旧 `DEEPSEEK_API_KEY` 而使 Compose 注入旧值；使用 `env -u DEEPSEEK_API_KEY` 只对当前命令移除旧来源，使 Compose 回退到 `.env.compose` 中的新值。
+
+项目标准入口 `scripts/compose-local` 已在 U3 建立。它不是新的配置系统，而是 Shell 包装：先检查 `.env.compose` 存在，主动 `unset` 七个可能污染插值的宿主机变量，再用 `--env-file .env.compose`、固定项目名和 `compose.yaml` 调用 Docker Compose。用户只需理解它固定配置来源和项目身份的职责，不要求背 Shell 实现。2026-08-28 延迟复习中，Agent 一度遗漏该既有脚本并错误声称项目不存在 `compose-local`；审计 README 后已纠正。底层配置链结论不变，但标准操作应优先使用该入口。
+
+修改 `.env.compose` 但不改代码时，不需要重建镜像，需要重新创建受影响的容器。`docker compose restart` 或在旧容器中 kill 进程只会让新进程继续继承该容器创建时保存的旧环境变量；recreate 才会让 Compose 重新解析配置并生成新的容器环境。重新创建 API 容器会同时清除三层旧状态：旧容器环境配置、旧 Python 进程中的 `get_settings()` 缓存、以及旧配置创建的 `AppRuntime` 资源。
+
+复查结论：用户已经能够准确判断只修改 `.env.compose` 中的 DeepSeek Key 时应 recreate API 容器而不是 rebuild 镜像或 restart 旧容器，并能解释旧容器配置为何不会因重启自动变化。该隐藏缺口已完成定点补强，后续仍在 Stage4 总复习中沿完整启动链再次提取。
+
 ## 应用生命周期与运行资源接入方案（已确认）
 
 用户已于 2026-08-25 确认以下七项接入决策：
