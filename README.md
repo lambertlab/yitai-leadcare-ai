@@ -38,7 +38,7 @@
 
 ## 当前阶段
 
-当前已建立基础项目结构、命令行文本统计脚本、FastAPI 后端服务、PostgreSQL 线索记录表、DeepSeek 大模型 API 最小接入、独立 RAG 实验闭环和受控智能数据问答闭环。Stage1 至 Stage3 均已正式验收，Stage4 正在补齐从代码到可部署交付之间的工程化能力。Stage4-U1 已建立集中配置、显式应用生命周期、进程级资源容器，以及存活/就绪健康语义；Stage4-U2 已完成 FastAPI 应用镜像、非 root 运行身份、在线/离线依赖边界、镜像内容排除和单容器正反向烟雾验证；Stage4-U3 已建立 PostgreSQL、一次性初始化任务与 API 的三服务 Compose 交付，并通过隔离首次启动、数据卷持久化、初始化失败门禁、配置源排障、三路公共问数和全量回归，已于 2026-08-26 通过用户验收。Stage4-U4 已实现请求 ID、单行 JSON 完成日志、智能问数业务结果映射和安全异常日志，并通过真实 Compose 回答/422 日志、敏感信息扫描、U1 至 U3 延迟复习和 `641 passed, 38 skipped` 全量回归，已于 2026-08-28 通过用户验收。
+当前已建立基础项目结构、命令行文本统计脚本、FastAPI 后端服务、PostgreSQL 线索记录表、DeepSeek 大模型 API 最小接入、独立 RAG 实验闭环和受控智能数据问答闭环。Stage1 至 Stage3 均已正式验收，Stage4 正在补齐从代码到可部署交付之间的工程化能力。Stage4-U1 已建立集中配置、显式应用生命周期、进程级资源容器，以及存活/就绪健康语义；Stage4-U2 已完成 FastAPI 应用镜像、非 root 运行身份、在线/离线依赖边界、镜像内容排除和单容器正反向烟雾验证；Stage4-U3 已建立 PostgreSQL、一次性初始化任务与 API 的三服务 Compose 交付，并通过隔离首次启动、数据卷持久化、初始化失败门禁、配置源排障、三路公共问数和全量回归，已于 2026-08-26 通过用户验收。Stage4-U4 已实现请求 ID、单行 JSON 完成日志、智能问数业务结果映射和安全异常日志，并通过真实 Compose 回答/422 日志、敏感信息扫描、U1 至 U3 延迟复习和 `641 passed, 38 skipped` 全量回归，已于 2026-08-28 通过用户验收。Stage4-U5 已完成三个生产模型调用点的调用级观测、请求级 Token/成本汇总、版本化人民币价格快照和安全日志接线；自动化与真实 Compose 已验证一次调用、两次调用、线索草稿、人工加总和日志安全边界，已于 2026-08-30 通过用户验收。
 
 当前线索文本 AI 能力定位为“线索整理草稿”：输入脱敏线索文本，返回候选症状关键词、上下文关键词、是否建议转专业人员复核、线索摘要、内部复核提醒和业务阶段建议。AI 草稿只返回给调用方，不直接写入数据库。智能问数作为独立能力，只在固定六指标和安全视图范围内返回聚合运营结果，不读取原始私信或敏感明细。
 
@@ -182,7 +182,7 @@ OpenAPI:    http://127.0.0.1:18000/docs
 PostgreSQL: 127.0.0.1:15432
 ```
 
-持续查看 U4 API 结构化日志：
+持续查看 U4/U5 API 结构化日志：
 
 ```bash
 scripts/compose-local logs -f --tail=20 api
@@ -193,6 +193,19 @@ scripts/compose-local logs -f --tail=20 api
 ```bash
 scripts/compose-local logs --tail=100
 ```
+
+需要把一次请求的模型调用和最终结果拼回同一条链时，可以显式传入合法请求 ID，再按该值筛选容器日志：
+
+```bash
+curl -X POST http://127.0.0.1:18000/analytics/questions \
+  -H 'Content-Type: application/json' \
+  -H 'X-Request-ID: demo-query-001' \
+  -d '{"question":"2026 年 7 月建档的新增线索有多少条？"}'
+
+scripts/compose-local logs --tail=100 api | rg 'demo-query-001'
+```
+
+query 路径预期出现两条 `model_call_completed` 和一条 `request_completed`。调用级日志记录阶段、耗时、实际 Token、缓存拆分和带版本的成本估算；请求级日志记录调用次数、Token/成本合计及完整性。Prompt、问题原文、模型原文、SQL、Key、连接串和供应商异常原文不进入日志。估算成本不等于供应商最终账单。
 
 ### 5. 停止完整系统
 
@@ -734,6 +747,7 @@ docs/Stage4-U1-生产配置合同与健康语义记录.md 集中配置、资源�
 docs/Stage4-U2-FastAPI应用容器化记录.md Dockerfile、依赖拆分、镜像和容器验证记录（已验收）
 docs/Stage4-U3-Compose编排、初始化与烟雾验证记录.md 三服务编排、隔离数据卷、初始化门禁和烟雾验证（已验收）
 docs/Stage4-U4-请求关联与结构化日志记录.md 请求 ID、ASGI 请求链、业务状态、安全日志和真实 Compose 证据（已验收）
+docs/Stage4-U5-模型调用观测、Token与成本估算记录.md 调用级观测、请求汇总、价格快照和真实 Compose 证据（已验收）
 scripts/compose-local                  固定项目名与配置源的本地 Compose 入口
 scripts/smoke-compose                  live、ready 和三路公共问数烟雾验证
 tests/                                  测试代码
@@ -748,7 +762,7 @@ requirements-runtime.txt                FastAPI 正式应用镜像运行依赖
 
 Stage3 的十二个 Unit、总复习和阶段级正式验收均已完成。验收基线包含 `POST /analytics/questions`、30 条冻结人工标准、最终双轨评测报告和带 reader 全量回归 `623 passed, 1 warning`；U10 `v0` 继续保持只读人工基准，不进入生产请求主链。
 
-Stage4-U1 至 U4 已正式验收。第一组“可部署与可重复启动”学习与工程目标成立，U4 请求级结构化日志完成了实现、自动化、真实 Compose 和延迟复习；后续按既定范围进入模型 Token/成本观测和显式超时/有限重试。CI 和演示交付保留在第三组。Redis、队列、SSE、应用限流、Kubernetes 和公网发布不属于当前 Stage4 实现范围。
+Stage4-U1 至 U5 已正式验收。第一组“可部署与可重复启动”学习与工程目标成立；第二组已完成请求关联、结构化日志、模型调用观测、Token 与成本估算，下一步按既定范围进入显式超时与有限重试。CI 和演示交付保留在第三组。Redis、队列、SSE、应用限流、Kubernetes 和公网发布不属于当前 Stage4 实现范围。
 
 Stage3 不默认扩展 Stage2 RAG。只有后续出现结构化指标配置难以承载的业务知识，并且评测证明检索带来增量时，才重新评估 RAG 接入。
 

@@ -8,6 +8,11 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.logging_config import REQUEST_LOGGER_NAME
+from app.core.model_observability import (
+    bind_model_request_usage,
+    get_model_request_usage_summary,
+    reset_model_request_usage,
+)
 from app.core.request_context import (
     REQUEST_ID_HEADER,
     bind_request_id,
@@ -43,6 +48,7 @@ class RequestLoggingMiddleware:
         incoming_request_id = Headers(scope=scope).get(REQUEST_ID_HEADER)
         request_id = resolve_request_id(incoming_request_id)
         request_id_token = bind_request_id(request_id)
+        model_usage_token = bind_model_request_usage()
         started_at = perf_counter()
         status_code: int | None = None
         response_started = False
@@ -111,6 +117,32 @@ class RequestLoggingMiddleware:
                     2,
                 ),
             }
+            model_usage = get_model_request_usage_summary()
+            log_fields.update(
+                {
+                    "model_call_count": model_usage.model_call_count,
+                    "model_usage_complete": (
+                        model_usage.model_usage_complete
+                    ),
+                    "cost_estimate_complete": (
+                        model_usage.cost_estimate_complete
+                    ),
+                }
+            )
+            if model_usage.input_tokens is not None:
+                log_fields["gen_ai.usage.input_tokens"] = (
+                    model_usage.input_tokens
+                )
+                log_fields["gen_ai.usage.output_tokens"] = (
+                    model_usage.output_tokens
+                )
+                log_fields["gen_ai.usage.total_tokens"] = (
+                    model_usage.total_tokens
+                )
+            if model_usage.estimated_cost_cny is not None:
+                log_fields["estimated_cost_cny"] = (
+                    model_usage.estimated_cost_cny
+                )
             route_path = getattr(scope.get("route"), "path", None)
             if route_path is not None:
                 log_fields["http_route"] = route_path
@@ -134,4 +166,7 @@ class RequestLoggingMiddleware:
                     extra=log_fields,
                 )
             finally:
-                reset_request_id(request_id_token)
+                try:
+                    reset_model_request_usage(model_usage_token)
+                finally:
+                    reset_request_id(request_id_token)

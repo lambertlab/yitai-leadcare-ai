@@ -1,5 +1,6 @@
 import json
 import logging
+from decimal import Decimal
 from io import StringIO
 
 from app.core.logging_config import JsonFormatter
@@ -31,7 +32,8 @@ def test_json_formatter_outputs_confirmed_fields_and_context_request_id() -> Non
                 "http_route": "/analytics/questions",
                 "http_status": 200,
                 "duration_ms": 1268.42,
-                "business_status": "answered",
+            "business_status": "answered",
+            "estimated_cost_cny": Decimal("0.00081200"),
             },
         )
     finally:
@@ -49,6 +51,7 @@ def test_json_formatter_outputs_confirmed_fields_and_context_request_id() -> Non
         "http_status": 200,
         "duration_ms": 1268.42,
         "business_status": "answered",
+        "estimated_cost_cny": 0.000812,
     }
     assert payload["timestamp"].endswith("Z")
 

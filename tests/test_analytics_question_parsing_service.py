@@ -5,6 +5,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from app.core.model_observability import ModelCallStage
 from app.schemas.analytics_query import (
     ClarificationField,
     ClarifyDecision,
@@ -187,9 +188,17 @@ def test_invalid_caller_input_stops_before_model_call(
     client.chat.completions.create.assert_not_called()
 
 
-def test_query_success_preserves_candidate_then_injects_observation_time() -> None:
+def test_query_success_preserves_candidate_then_injects_observation_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     raw_output = _query_json(metric="wechat_added_conversion_rate")
     client = _build_client_with_output(raw_output)
+    observer = Mock(side_effect=lambda **kwargs: kwargs["call"]())
+    monkeypatch.setattr(
+        analytics_question_parsing_service,
+        "execute_observed_chat_completion",
+        observer,
+    )
 
     result = parse_analytics_question(
         question="查询明确批次的加企微转化率。",
@@ -205,6 +214,8 @@ def test_query_success_preserves_candidate_then_injects_observation_time() -> No
     assert result.candidate_decision.intent.observation_end_at is None
     assert isinstance(result.resolved_decision, QueryDecision)
     assert result.resolved_decision.intent.observation_end_at == REQUEST_AT
+    assert observer.call_args.kwargs["stage"] is ModelCallStage.QUESTION_PARSING
+    assert observer.call_args.kwargs["requested_model"] == REQUESTED_MODEL
     client.chat.completions.create.assert_called_once_with(
         model=REQUESTED_MODEL,
         messages=build_question_parsing_messages(

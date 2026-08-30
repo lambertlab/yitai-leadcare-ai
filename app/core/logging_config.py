@@ -2,12 +2,14 @@ import json
 import logging
 import sys
 from datetime import datetime, timezone
+from decimal import Decimal
 
 from app.core.request_context import get_request_id
 
 
 APPLICATION_LOGGER_NAME = "app"
 REQUEST_LOGGER_NAME = "app.request"
+MODEL_LOGGER_NAME = "app.model"
 STRUCTURED_LOG_FIELDS = (
     "http_method",
     "http_route",
@@ -16,7 +18,33 @@ STRUCTURED_LOG_FIELDS = (
     "business_status",
     "failure_reason_code",
     "exception_type",
+    "model_call_stage",
+    "model_call_status",
+    "gen_ai.provider.name",
+    "gen_ai.operation.name",
+    "gen_ai.request.model",
+    "gen_ai.response.model",
+    "gen_ai.usage.input_tokens",
+    "gen_ai.usage.cache_read.input_tokens",
+    "deepseek.usage.cache_miss.input_tokens",
+    "gen_ai.usage.output_tokens",
+    "gen_ai.usage.reasoning.output_tokens",
+    "gen_ai.usage.total_tokens",
+    "model_call_count",
+    "model_usage_complete",
+    "estimated_cost_cny",
+    "pricing_version",
+    "pricing_tier",
+    "cost_estimate_basis",
+    "cost_estimate_complete",
 )
+
+
+def _json_default(value: object) -> object:
+    """把精确成本转换成可查询的 JSON 数值，其他未知类型仍拒绝。"""
+    if isinstance(value, Decimal):
+        return float(value)
+    raise TypeError(f"不支持的 JSON 日志字段类型：{type(value).__name__}")
 
 
 class JsonFormatter(logging.Formatter):
@@ -47,6 +75,7 @@ class JsonFormatter(logging.Formatter):
             payload,
             ensure_ascii=False,
             separators=(",", ":"),
+            default=_json_default,
         )
 
 

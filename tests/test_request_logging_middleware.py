@@ -2,6 +2,7 @@ import json
 import logging
 from contextlib import contextmanager
 from io import StringIO
+from types import SimpleNamespace
 from typing import Iterator
 
 from fastapi import FastAPI, Request
@@ -9,6 +10,10 @@ from fastapi.testclient import TestClient
 
 from app.api.request_logging import RequestLoggingMiddleware
 from app.core.logging_config import JsonFormatter, REQUEST_LOGGER_NAME
+from app.core.model_observability import (
+    ModelCallStage,
+    execute_observed_chat_completion,
+)
 from app.core.request_context import (
     REQUEST_ID_HEADER,
     REQUEST_ID_PATTERN,
@@ -61,6 +66,25 @@ def _build_test_app() -> FastAPI:
         request.state.business_status = "answered"
         return {"count": None}
 
+    @app.get("/model-call")
+    def make_model_call() -> dict[str, str]:
+        response = SimpleNamespace(
+            model="deepseek-v4-flash",
+            usage=SimpleNamespace(
+                prompt_tokens=1000,
+                prompt_cache_hit_tokens=600,
+                prompt_cache_miss_tokens=400,
+                completion_tokens=200,
+                total_tokens=1200,
+            ),
+        )
+        execute_observed_chat_completion(
+            stage=ModelCallStage.QUESTION_PARSING,
+            requested_model="deepseek-v4-flash",
+            call=lambda: response,
+        )
+        return {"status": "ok"}
+
     return app
 
 
@@ -88,6 +112,13 @@ def test_valid_incoming_request_id_reaches_route_response_and_log() -> None:
     assert payload["http_route"] == "/items/{item_id}"
     assert payload["http_status"] == 200
     assert payload["duration_ms"] >= 0
+    assert payload["model_call_count"] == 0
+    assert payload["gen_ai.usage.input_tokens"] == 0
+    assert payload["gen_ai.usage.output_tokens"] == 0
+    assert payload["gen_ai.usage.total_tokens"] == 0
+    assert payload["estimated_cost_cny"] == 0
+    assert payload["model_usage_complete"] is True
+    assert payload["cost_estimate_complete"] is True
     assert get_request_id() is None
 
 
@@ -160,3 +191,19 @@ def test_response_validation_error_discards_tentative_business_status() -> None:
     assert payload["failure_reason_code"] == "unhandled_exception"
     assert payload["exception_type"] == "ResponseValidationError"
     assert "business_status" not in payload
+
+
+def test_request_log_aggregates_observed_model_call() -> None:
+    app = _build_test_app()
+    with _capture_request_logs() as stream:
+        response = TestClient(app).get("/model-call")
+
+    payload = _read_single_log(stream)
+    assert response.status_code == 200
+    assert payload["model_call_count"] == 1
+    assert payload["gen_ai.usage.input_tokens"] == 1000
+    assert payload["gen_ai.usage.output_tokens"] == 200
+    assert payload["gen_ai.usage.total_tokens"] == 1200
+    assert payload["estimated_cost_cny"] > 0
+    assert payload["model_usage_complete"] is True
+    assert payload["cost_estimate_complete"] is True

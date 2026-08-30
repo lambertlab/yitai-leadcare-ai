@@ -2,6 +2,8 @@ from unittest.mock import Mock
 
 import pytest
 
+from app.core.model_observability import ModelCallStage
+from app.services import lead_ai_draft_service
 from app.services.lead_ai_draft_service import (
     build_system_prompt,
     build_user_prompt,
@@ -53,11 +55,19 @@ def test_build_lead_ai_draft_messages():
     assert "来源平台：小红书" in messages[1]["content"]
 
 
-def test_generate_lead_ai_draft_uses_explicit_runtime_dependencies():
+def test_generate_lead_ai_draft_uses_explicit_runtime_dependencies(
+    monkeypatch: pytest.MonkeyPatch,
+):
     client = Mock()
     client.chat.completions.create.return_value.choices = [
         Mock(message=Mock(content=VALID_DRAFT_JSON))
     ]
+    observer = Mock(side_effect=lambda **kwargs: kwargs["call"]())
+    monkeypatch.setattr(
+        lead_ai_draft_service,
+        "execute_observed_chat_completion",
+        observer,
+    )
 
     draft = generate_lead_ai_draft(
         "久坐后脖子酸",
@@ -68,6 +78,10 @@ def test_generate_lead_ai_draft_uses_explicit_runtime_dependencies():
     )
 
     assert draft.draft_context_keywords == ["久坐"]
+    assert observer.call_args.kwargs["stage"] is (
+        ModelCallStage.LEAD_DRAFT_GENERATION
+    )
+    assert observer.call_args.kwargs["requested_model"] == "runtime-model"
     client.chat.completions.create.assert_called_once_with(
         model="runtime-model",
         messages=build_lead_ai_draft_messages(

@@ -1,6 +1,10 @@
 from openai import OpenAI
 from pydantic import BaseModel
 
+from app.core.model_observability import (
+    ModelCallStage,
+    execute_observed_chat_completion,
+)
 from app.schemas.analytics_query import (
     Metric,
     QueryIntent,
@@ -350,11 +354,15 @@ def generate_sql_candidate(
     model_name: str,
 ) -> SqlGenerationCandidate:
     """调用注入的模型客户端，生成未经清理或安全校验的原始 SQL 候选。"""
-    response = client.chat.completions.create(
-        model=model_name,
-        messages=build_sql_generation_messages(intent),
-        stream=False,
-        temperature=0.0,
+    response = execute_observed_chat_completion(
+        stage=ModelCallStage.SQL_GENERATION,
+        requested_model=model_name,
+        call=lambda: client.chat.completions.create(
+            model=model_name,
+            messages=build_sql_generation_messages(intent),
+            stream=False,
+            temperature=0.0,
+        ),
     )
     raw_sql = response.choices[0].message.content
     if raw_sql is None or not raw_sql.strip():

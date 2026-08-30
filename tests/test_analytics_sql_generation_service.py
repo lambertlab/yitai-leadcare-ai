@@ -6,6 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from app.core.model_observability import ModelCallStage
 from app.schemas.analytics_query import (
     GroupByDimension,
     Metric,
@@ -16,6 +17,7 @@ from app.schemas.analytics_query import (
     SourcePlatform,
 )
 from app.services.analytics_metric_catalog import METRIC_DEFINITIONS
+from app.services import analytics_sql_generation_service
 from app.services.analytics_sql_generation_service import (
     METRIC_SEMANTIC_CONTEXTS,
     build_dimension_semantic_context,
@@ -207,7 +209,9 @@ def test_messages_reuse_system_and_user_prompt_builders() -> None:
     ]
 
 
-def test_generate_sql_candidate_preserves_raw_output_and_call_contract() -> None:
+def test_generate_sql_candidate_preserves_raw_output_and_call_contract(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     intent = build_new_lead_count_intent()
     raw_sql = " \nSELECT count(DISTINCT lead_id) AS new_lead_count\nFROM analytics_safe.leads;\n"
     client = Mock()
@@ -219,6 +223,12 @@ def test_generate_sql_candidate_preserves_raw_output_and_call_contract() -> None
         ],
         model="deepseek-chat-actual",
     )
+    observer = Mock(side_effect=lambda **kwargs: kwargs["call"]())
+    monkeypatch.setattr(
+        analytics_sql_generation_service,
+        "execute_observed_chat_completion",
+        observer,
+    )
 
     candidate = generate_sql_candidate(
         intent=intent,
@@ -228,6 +238,10 @@ def test_generate_sql_candidate_preserves_raw_output_and_call_contract() -> None
 
     assert candidate.raw_sql == raw_sql
     assert candidate.model_name == "deepseek-chat-actual"
+    assert observer.call_args.kwargs["stage"] is ModelCallStage.SQL_GENERATION
+    assert observer.call_args.kwargs["requested_model"] == (
+        "deepseek-chat-requested"
+    )
     client.chat.completions.create.assert_called_once_with(
         model="deepseek-chat-requested",
         messages=build_sql_generation_messages(intent),

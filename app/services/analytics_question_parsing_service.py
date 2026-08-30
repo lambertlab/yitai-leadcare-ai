@@ -6,6 +6,10 @@ from datetime import datetime
 from openai import OpenAI
 from pydantic import TypeAdapter, ValidationError
 
+from app.core.model_observability import (
+    ModelCallStage,
+    execute_observed_chat_completion,
+)
 from app.schemas.analytics_query import RouteDecision
 from app.schemas.analytics_question_parsing import (
     AnalyticsQuestionParsingCandidate,
@@ -257,13 +261,20 @@ def parse_analytics_question(
     _validate_question_parsing_input(question, request_at, model_name)
 
     try:
-        response = client.chat.completions.create(
-            model=model_name,
-            messages=build_question_parsing_messages(question, request_at),
-            response_format={"type": "json_object"},
-            stream=False,
-            temperature=0.0,
-            max_tokens=QUESTION_PARSING_MAX_TOKENS,
+        response = execute_observed_chat_completion(
+            stage=ModelCallStage.QUESTION_PARSING,
+            requested_model=model_name,
+            call=lambda: client.chat.completions.create(
+                model=model_name,
+                messages=build_question_parsing_messages(
+                    question,
+                    request_at,
+                ),
+                response_format={"type": "json_object"},
+                stream=False,
+                temperature=0.0,
+                max_tokens=QUESTION_PARSING_MAX_TOKENS,
+            ),
         )
     except Exception:
         return _build_parsing_failure(
