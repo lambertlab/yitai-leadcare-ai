@@ -121,6 +121,8 @@ class RequestLoggingMiddleware:
             log_fields.update(
                 {
                     "model_call_count": model_usage.model_call_count,
+                    "model_attempt_count": model_usage.model_attempt_count,
+                    "model_retry_count": model_usage.model_retry_count,
                     "model_usage_complete": (
                         model_usage.model_usage_complete
                     ),

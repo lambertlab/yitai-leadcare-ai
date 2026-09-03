@@ -6,8 +6,10 @@ from io import StringIO
 from typing import Iterator
 from unittest.mock import Mock
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
+from openai import APIConnectionError
 
 from app.api import analytics_question_answering
 from app.api.analytics_question_answering import (
@@ -17,6 +19,7 @@ from app.api.analytics_question_answering import (
 )
 from app.main import app
 from app.core.logging_config import JsonFormatter, REQUEST_LOGGER_NAME
+from app.core.model_reliability import ModelRetryPolicy
 from app.schemas.analytics_answer import AnalyticsAnswerApplicability
 from app.schemas.analytics_query import (
     ClarificationField,
@@ -292,6 +295,52 @@ def test_unavailable_runtime_returns_503_without_calling_service(
     assert request_log["failure_reason_code"] == "service_unavailable"
 
 
+def test_question_parsing_retry_exhaustion_returns_safe_503_and_counts_attempts(
+) -> None:
+    client = Mock()
+    provider_request = httpx.Request(
+        "POST",
+        "https://secret-provider.test",
+    )
+    client.chat.completions.create.side_effect = (
+        APIConnectionError(message="first secret", request=provider_request),
+        APIConnectionError(message="last secret", request=provider_request),
+    )
+    runtime = AnalyticsQuestionRuntime(
+        client=client,
+        model_name=MODEL_NAME,
+        session_factory=Mock(),
+        retry_policy=ModelRetryPolicy(
+            max_attempts=2,
+            base_delay_seconds=0,
+            max_delay_seconds=0,
+            jitter_max_seconds=0,
+        ),
+    )
+    app.dependency_overrides[get_analytics_request_at] = lambda: REQUEST_AT
+    app.dependency_overrides[get_analytics_question_runtime] = lambda: runtime
+
+    with _capture_request_logs() as stream:
+        response = TestClient(app).post(
+            "/analytics/questions",
+            json={"question": QUESTION},
+        )
+
+    request_log = _read_single_request_log(stream)
+    assert response.status_code == 503
+    assert response.json()["reason_code"] == "question_parsing_failed"
+    assert "secret" not in response.text
+    assert "secret-provider" not in response.text
+    assert client.chat.completions.create.call_count == 2
+    assert request_log["business_status"] == "failed"
+    assert request_log["failure_reason_code"] == "question_parsing_failed"
+    assert request_log["model_call_count"] == 1
+    assert request_log["model_attempt_count"] == 2
+    assert request_log["model_retry_count"] == 1
+    assert request_log["model_usage_complete"] is False
+    assert request_log["cost_estimate_complete"] is False
+
+
 def test_runtime_provider_reuses_process_scoped_resources() -> None:
     app_runtime = Mock()
     app_runtime.settings.deepseek_model = MODEL_NAME
@@ -301,3 +350,4 @@ def test_runtime_provider_reuses_process_scoped_resources() -> None:
     assert runtime.client is app_runtime.deepseek_client
     assert runtime.model_name == MODEL_NAME
     assert runtime.session_factory is app_runtime.analytics_reader_session_factory
+    assert runtime.retry_policy is app_runtime.model_retry_policy

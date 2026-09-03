@@ -933,3 +933,23 @@ GET /health/ready
 - 当前不稳定理解：局部内容可以跟进理解，但“配置 -> startup -> 运行资源 -> 请求 -> 健康 -> shutdown”的总纲尚未形成稳定心智模型；
 - 补强策略：不整单重学、不阻塞 U2；在 U2 首次镜像运行、U3 Compose 全链运行以及 Stage4 总复习/U8 三个时点定点回看；
 - 验收结论：用户明确确认 `S4-U1 验收可以通过`；工程验证和代表性实测均通过，允许完成 Git 收束后进入 U2。
+
+## U6 后定点复习校正
+
+2026-09-02 回归 `.env.compose` 中模型 timeout 变化的生效链时，用户准确判断“仅改环境配置不需要 rebuild，应 recreate 容器”，但仍把 `docker restart` 不生效归因于进程内 Settings 缓存和 Runtime 资源继续存在。精确边界如下：
+
+```text
+restart 旧容器
+-> 旧 Uvicorn 进程退出
+-> 进程内 Settings 缓存、Runtime、Engine、sessionmaker 和 Client 随进程消失
+-> 同一个容器按创建时已经固化的旧环境变量启动新进程
+-> 新进程仍据此构造旧值对应的新 Settings 和资源
+
+recreate API 容器
+-> Compose 重新读取当前配置并创建带新环境变量的容器
+-> 新进程据此构造新的 Settings、Client timeout、RetryPolicy 和 Runtime
+```
+
+因此阻止 `.env.compose` 新值通过 restart 生效的根本原因不是进程内对象跨重启存活，而是容器创建时确定的环境配置没有改变。只需 recreate API 容器；数据库容器、Compose 数据卷和未变化镜像不需要重建或删除。
+
+同轮数据库中断场景中，用户能够确认 API 进程内 Runtime、Engine、sessionmaker 仍存在，且这些对象的存在不能证明数据库可达；对 `ready` 应返回 503 还是 500 及 Session 的惰性连接边界仍不稳定。精确口径为：数据库停止后 `live=200`，就绪检查把组件异常收束为受控 `ready=503`；`sessionmaker` 仍可构造请求级 `Session`，通常到第一次 `execute()`、flush 或其他需要数据库 I/O 的操作时，Session 才通过 Engine 连接池取得连接并暴露连接失败。请求依赖仍在 `finally` 中关闭 Session。

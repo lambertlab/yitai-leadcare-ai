@@ -26,6 +26,13 @@ def test_valid_settings_apply_defaults_and_keep_secrets_masked() -> None:
 
     assert str(settings.deepseek_base_url) == "https://api.deepseek.com/"
     assert settings.deepseek_model == "deepseek-v4-flash"
+    assert settings.deepseek_connect_timeout_seconds == 5
+    assert settings.deepseek_read_timeout_seconds == 30
+    assert settings.deepseek_write_timeout_seconds == 10
+    assert settings.deepseek_pool_timeout_seconds == 5
+    assert settings.deepseek_max_attempts == 2
+    assert settings.deepseek_retry_base_delay_seconds == 0.5
+    assert settings.deepseek_retry_max_delay_seconds == 5
     assert str(settings.database_url) == "**********"
     assert settings.database_url.get_secret_value() == VALID_SETTINGS_INPUT["database_url"]
 
@@ -51,6 +58,21 @@ def test_valid_settings_apply_defaults_and_keep_secrets_masked() -> None:
             "不能使用示例占位值",
         ),
         ({"deepseek_model": "   "}, "模型名去除首尾空白后不能为空"),
+        (
+            {"deepseek_connect_timeout_seconds": "0"},
+            "deepseek_connect_timeout_seconds",
+        ),
+        (
+            {"deepseek_max_attempts": "3"},
+            "deepseek_max_attempts",
+        ),
+        (
+            {
+                "deepseek_retry_base_delay_seconds": "2",
+                "deepseek_retry_max_delay_seconds": "1",
+            },
+            "不能小于基础退避",
+        ),
         (
             {
                 "analytics_reader_database_url": (

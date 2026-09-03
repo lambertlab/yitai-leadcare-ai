@@ -255,6 +255,7 @@ def create_lead_ai_draft(
             source_note=request.source_note,
             client=runtime.deepseek_client,
             model_name=runtime.settings.deepseek_model,
+            retry_policy=runtime.model_retry_policy,
         )
     except OpenAIError as e:
         raise HTTPException(status_code=502, detail="调用大模型服务失败") from e

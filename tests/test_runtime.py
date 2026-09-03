@@ -11,6 +11,7 @@ from app.core.runtime import (
     close_app_runtime,
     create_app_runtime,
 )
+from app.core.model_reliability import ModelRetryPolicy
 from app.core.settings import AppSettings
 
 
@@ -33,6 +34,7 @@ def _build_runtime() -> AppRuntime:
         analytics_reader_engine=Mock(),
         analytics_reader_session_factory=Mock(),
         deepseek_client=Mock(),
+        model_retry_policy=ModelRetryPolicy(),
     )
 
 
@@ -78,9 +80,21 @@ def test_create_app_runtime_binds_process_scoped_resources_without_external_call
         autoflush=False,
         autocommit=False,
     )
-    openai_mock.assert_called_once_with(
-        api_key=settings.deepseek_api_key.get_secret_value(),
-        base_url=str(settings.deepseek_base_url),
+    openai_call = openai_mock.call_args
+    assert openai_call.kwargs["api_key"] == (
+        settings.deepseek_api_key.get_secret_value()
+    )
+    assert openai_call.kwargs["base_url"] == str(settings.deepseek_base_url)
+    assert openai_call.kwargs["max_retries"] == 0
+    timeout = openai_call.kwargs["timeout"]
+    assert timeout.connect == settings.deepseek_connect_timeout_seconds
+    assert timeout.read == settings.deepseek_read_timeout_seconds
+    assert timeout.write == settings.deepseek_write_timeout_seconds
+    assert timeout.pool == settings.deepseek_pool_timeout_seconds
+    assert runtime.model_retry_policy == ModelRetryPolicy(
+        max_attempts=settings.deepseek_max_attempts,
+        base_delay_seconds=settings.deepseek_retry_base_delay_seconds,
+        max_delay_seconds=settings.deepseek_retry_max_delay_seconds,
     )
     primary_engine.dispose.assert_not_called()
     reader_engine.dispose.assert_not_called()

@@ -5,6 +5,10 @@ from app.core.model_observability import (
     ModelCallStage,
     execute_observed_chat_completion,
 )
+from app.core.model_reliability import (
+    DEFAULT_MODEL_RETRY_POLICY,
+    ModelRetryPolicy,
+)
 from app.schemas.analytics_query import (
     Metric,
     QueryIntent,
@@ -352,11 +356,13 @@ def generate_sql_candidate(
     intent: QueryIntent,
     client: OpenAI,
     model_name: str,
+    retry_policy: ModelRetryPolicy = DEFAULT_MODEL_RETRY_POLICY,
 ) -> SqlGenerationCandidate:
     """调用注入的模型客户端，生成未经清理或安全校验的原始 SQL 候选。"""
     response = execute_observed_chat_completion(
         stage=ModelCallStage.SQL_GENERATION,
         requested_model=model_name,
+        retry_policy=retry_policy,
         call=lambda: client.chat.completions.create(
             model=model_name,
             messages=build_sql_generation_messages(intent),

@@ -5,6 +5,10 @@ from app.core.model_observability import (
     ModelCallStage,
     execute_observed_chat_completion,
 )
+from app.core.model_reliability import (
+    DEFAULT_MODEL_RETRY_POLICY,
+    ModelRetryPolicy,
+)
 
 class LeadAiDraft(BaseModel):
     draft_symptom_keywords: list[str]
@@ -114,12 +118,14 @@ def generate_lead_ai_draft(
     *,
     client: OpenAI,
     model_name: str,
+    retry_policy: ModelRetryPolicy = DEFAULT_MODEL_RETRY_POLICY,
 ):
     # 负责调用 DeepSeek，并拿到模型返回内容
     messages = build_lead_ai_draft_messages(text, source_platform, source_note)
     response = execute_observed_chat_completion(
         stage=ModelCallStage.LEAD_DRAFT_GENERATION,
         requested_model=model_name,
+        retry_policy=retry_policy,
         call=lambda: client.chat.completions.create(
             model=model_name,
             messages=messages,

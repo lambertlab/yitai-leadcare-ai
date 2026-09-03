@@ -10,6 +10,10 @@ from openai import OpenAI
 
 from app.api.dependencies import get_app_runtime
 from app.core.runtime import AppRuntime
+from app.core.model_reliability import (
+    DEFAULT_MODEL_RETRY_POLICY,
+    ModelRetryPolicy,
+)
 from app.schemas.analytics_question_answering import (
     AnalyticsQuestionFailed,
     AnalyticsQuestionFailureReasonCode,
@@ -34,6 +38,7 @@ class AnalyticsQuestionRuntime:
     client: OpenAI
     model_name: str
     session_factory: SessionFactory | None = None
+    retry_policy: ModelRetryPolicy = DEFAULT_MODEL_RETRY_POLICY
 
 
 def get_analytics_request_at() -> datetime:
@@ -49,6 +54,7 @@ def get_analytics_question_runtime(
         client=app_runtime.deepseek_client,
         model_name=app_runtime.settings.deepseek_model,
         session_factory=app_runtime.analytics_reader_session_factory,
+        retry_policy=app_runtime.model_retry_policy,
     )
 
 
@@ -98,6 +104,7 @@ def ask_analytics_question(
         client=runtime.client,
         model_name=runtime.model_name,
         session_factory=runtime.session_factory,
+        retry_policy=runtime.retry_policy,
     )
     _set_request_outcome(http_request, result)
     if isinstance(result, AnalyticsQuestionFailed):

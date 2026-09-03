@@ -4,6 +4,10 @@ from datetime import datetime
 
 from openai import OpenAI
 
+from app.core.model_reliability import (
+    DEFAULT_MODEL_RETRY_POLICY,
+    ModelRetryPolicy,
+)
 from app.schemas.analytics_answer import (
     AnalyticsAnswerFailed,
     AnalyticsAnswerFailureReasonCode,
@@ -60,6 +64,7 @@ def answer_analytics_question(
     client: OpenAI,
     model_name: str,
     session_factory: SessionFactory | None = None,
+    retry_policy: ModelRetryPolicy = DEFAULT_MODEL_RETRY_POLICY,
 ) -> AnalyticsQuestionResponse:
     """按固定顺序运行智能问数链路，并只返回公共安全响应。"""
     try:
@@ -68,6 +73,7 @@ def answer_analytics_question(
             request_at=request_at,
             client=client,
             model_name=model_name,
+            retry_policy=retry_policy,
         )
     except Exception:
         return build_analytics_question_failure_response(
@@ -107,6 +113,7 @@ def answer_analytics_question(
             intent=resolved_decision.intent,
             client=client,
             model_name=model_name,
+            retry_policy=retry_policy,
         )
     except Exception:
         return build_analytics_question_failure_response(

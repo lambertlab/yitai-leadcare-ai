@@ -3,10 +3,13 @@ import sys
 from pathlib import Path
 from unittest.mock import Mock
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
+from openai import APIConnectionError
 
 from app.api.dependencies import get_app_runtime
+from app.core.model_reliability import ModelRetryPolicy
 from app.main import app
 from app.services.lead_ai_draft_service import LeadAiDraft
 
@@ -86,4 +89,37 @@ def test_ai_draft_endpoint_reuses_runtime_client_and_model(
         source_note="科普笔记私信",
         client=runtime.deepseek_client,
         model_name="runtime-model",
+        retry_policy=runtime.model_retry_policy,
     )
+
+
+def test_ai_draft_retry_exhaustion_returns_safe_public_502() -> None:
+    runtime = Mock()
+    runtime.settings.deepseek_model = "runtime-model"
+    runtime.model_retry_policy = ModelRetryPolicy(
+        max_attempts=2,
+        base_delay_seconds=0,
+        max_delay_seconds=0,
+        jitter_max_seconds=0,
+    )
+    request = httpx.Request("POST", "https://secret-provider.test")
+    runtime.deepseek_client.chat.completions.create.side_effect = (
+        APIConnectionError(message="first secret", request=request),
+        APIConnectionError(message="last secret", request=request),
+    )
+    app.dependency_overrides[get_app_runtime] = lambda: runtime
+
+    response = TestClient(app).post(
+        "/lead-records/ai-draft",
+        json={
+            "text": "久坐后脖子酸",
+            "source_platform": "小红书",
+            "source_note": "U6 失败映射测试",
+        },
+    )
+
+    assert response.status_code == 502
+    assert response.json() == {"detail": "调用大模型服务失败"}
+    assert "secret" not in response.text
+    assert "secret-provider" not in response.text
+    assert runtime.deepseek_client.chat.completions.create.call_count == 2

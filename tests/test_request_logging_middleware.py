@@ -113,6 +113,8 @@ def test_valid_incoming_request_id_reaches_route_response_and_log() -> None:
     assert payload["http_status"] == 200
     assert payload["duration_ms"] >= 0
     assert payload["model_call_count"] == 0
+    assert payload["model_attempt_count"] == 0
+    assert payload["model_retry_count"] == 0
     assert payload["gen_ai.usage.input_tokens"] == 0
     assert payload["gen_ai.usage.output_tokens"] == 0
     assert payload["gen_ai.usage.total_tokens"] == 0
@@ -201,6 +203,8 @@ def test_request_log_aggregates_observed_model_call() -> None:
     payload = _read_single_log(stream)
     assert response.status_code == 200
     assert payload["model_call_count"] == 1
+    assert payload["model_attempt_count"] == 1
+    assert payload["model_retry_count"] == 0
     assert payload["gen_ai.usage.input_tokens"] == 1000
     assert payload["gen_ai.usage.output_tokens"] == 200
     assert payload["gen_ai.usage.total_tokens"] == 1200

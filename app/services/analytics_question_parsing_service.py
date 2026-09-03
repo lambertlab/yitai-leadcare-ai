@@ -10,6 +10,10 @@ from app.core.model_observability import (
     ModelCallStage,
     execute_observed_chat_completion,
 )
+from app.core.model_reliability import (
+    DEFAULT_MODEL_RETRY_POLICY,
+    ModelRetryPolicy,
+)
 from app.schemas.analytics_query import RouteDecision
 from app.schemas.analytics_question_parsing import (
     AnalyticsQuestionParsingCandidate,
@@ -256,6 +260,7 @@ def parse_analytics_question(
     request_at: datetime,
     client: OpenAI,
     model_name: str,
+    retry_policy: ModelRetryPolicy = DEFAULT_MODEL_RETRY_POLICY,
 ) -> AnalyticsQuestionParsingResult:
     """调用模型并把不可信输出收束为成功或五类受控失败结果。"""
     _validate_question_parsing_input(question, request_at, model_name)
@@ -264,6 +269,7 @@ def parse_analytics_question(
         response = execute_observed_chat_completion(
             stage=ModelCallStage.QUESTION_PARSING,
             requested_model=model_name,
+            retry_policy=retry_policy,
             call=lambda: client.chat.completions.create(
                 model=model_name,
                 messages=build_question_parsing_messages(

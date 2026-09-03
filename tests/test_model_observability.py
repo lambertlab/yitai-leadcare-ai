@@ -6,8 +6,11 @@ from decimal import Decimal
 from io import StringIO
 from types import SimpleNamespace
 from typing import Iterator
+from unittest.mock import Mock
 
+import httpx
 import pytest
+from openai import APIConnectionError, APIStatusError
 
 from app.core import model_observability
 from app.core.logging_config import JsonFormatter, MODEL_LOGGER_NAME
@@ -119,6 +122,8 @@ def test_success_logs_actual_usage_cost_and_request_summary(
     assert payload["request_id"] == "u5-observation-001"
     assert payload["model_call_stage"] == "question_parsing"
     assert payload["model_call_status"] == "succeeded"
+    assert payload["model_attempt_number"] == 1
+    assert payload["model_max_attempts"] == 2
     assert payload["gen_ai.provider.name"] == "deepseek"
     assert payload["gen_ai.operation.name"] == "chat"
     assert payload["gen_ai.request.model"] == "deepseek-v4-flash"
@@ -135,6 +140,8 @@ def test_success_logs_actual_usage_cost_and_request_summary(
     assert payload["estimated_cost_cny"] == 0.001624
     assert payload["cost_estimate_complete"] is True
     assert summary.model_call_count == 1
+    assert summary.model_attempt_count == 1
+    assert summary.model_retry_count == 0
     assert summary.input_tokens == 1000
     assert summary.output_tokens == 200
     assert summary.total_tokens == 1200
@@ -165,11 +172,15 @@ def test_failed_call_logs_safe_unknown_and_reraises_original_error(
     assert payload["level"] == "WARNING"
     assert payload["model_call_status"] == "failed"
     assert payload["exception_type"] == "RuntimeError"
+    assert payload["model_failure_reason_code"] == "unknown_provider_error"
+    assert payload["model_retry_decision"] == "non_retryable"
     assert payload["cost_estimate_basis"] == "unavailable"
     assert "estimated_cost_cny" not in payload
     assert "sk-secret" not in log_text
     assert "prompt 原文" not in log_text
     assert summary.model_call_count == 1
+    assert summary.model_attempt_count == 1
+    assert summary.model_retry_count == 0
     assert summary.input_tokens is None
     assert summary.estimated_cost_cny is None
     assert summary.model_usage_complete is False
@@ -336,3 +347,138 @@ def test_extractor_rejects_partial_cache_breakdown() -> None:
     )
 
     assert extract_model_token_usage(response) is None
+
+
+def test_connection_failure_retries_once_then_returns_success(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        model_observability,
+        "_utc_now",
+        lambda: datetime.fromisoformat("2026-08-28T01:00:00+00:00"),
+    )
+    clock_values = iter((100.0, 100.1, 101.0, 101.2))
+    monkeypatch.setattr(
+        model_observability,
+        "perf_counter",
+        lambda: next(clock_values),
+    )
+    monkeypatch.setattr(model_observability, "uniform", lambda start, end: 0.2)
+    sleep_mock = Mock()
+    monkeypatch.setattr(model_observability, "sleep", sleep_mock)
+    request = httpx.Request("POST", "https://example.test")
+    outcomes = iter(
+        (
+            APIConnectionError(request=request),
+            _response_with_usage(),
+        )
+    )
+
+    def call() -> object:
+        outcome = next(outcomes)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    with _request_observation_context(), _capture_model_logs() as stream:
+        response = execute_observed_chat_completion(
+            stage=ModelCallStage.QUESTION_PARSING,
+            requested_model="deepseek-v4-flash",
+            call=call,
+        )
+        summary = get_model_request_usage_summary()
+
+    payloads = [json.loads(line) for line in stream.getvalue().splitlines()]
+    assert response.model == "deepseek-v4-flash"
+    assert len(payloads) == 2
+    assert payloads[0]["model_call_status"] == "failed"
+    assert payloads[0]["model_attempt_number"] == 1
+    assert payloads[0]["model_failure_reason_code"] == "connection_error"
+    assert payloads[0]["model_retry_decision"] == "scheduled"
+    assert payloads[0]["model_retry_delay_ms"] == 700
+    assert payloads[0]["model_retry_delay_source"] == "policy_backoff"
+    assert payloads[1]["model_call_status"] == "succeeded"
+    assert payloads[1]["model_attempt_number"] == 2
+    sleep_mock.assert_called_once_with(0.7)
+    assert summary.model_call_count == 1
+    assert summary.model_attempt_count == 2
+    assert summary.model_retry_count == 1
+    assert summary.input_tokens == 1000
+    assert summary.model_usage_complete is False
+    assert summary.cost_estimate_complete is False
+
+
+def test_retryable_failure_reraises_last_original_error_after_exhaustion(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        model_observability,
+        "_utc_now",
+        lambda: datetime.fromisoformat("2026-08-28T01:00:00+00:00"),
+    )
+    clock_values = iter((100.0, 100.1, 101.0, 101.2))
+    monkeypatch.setattr(
+        model_observability,
+        "perf_counter",
+        lambda: next(clock_values),
+    )
+    monkeypatch.setattr(model_observability, "uniform", lambda start, end: 0.0)
+    sleep_mock = Mock()
+    monkeypatch.setattr(model_observability, "sleep", sleep_mock)
+    request = httpx.Request("POST", "https://example.test")
+    first_error = APIConnectionError(message="first", request=request)
+    last_error = APIConnectionError(message="last", request=request)
+    errors = iter((first_error, last_error))
+
+    def call() -> object:
+        raise next(errors)
+
+    with _request_observation_context(), _capture_model_logs() as stream:
+        with pytest.raises(APIConnectionError) as captured:
+            execute_observed_chat_completion(
+                stage=ModelCallStage.SQL_GENERATION,
+                requested_model="deepseek-v4-flash",
+                call=call,
+            )
+        summary = get_model_request_usage_summary()
+
+    payloads = [json.loads(line) for line in stream.getvalue().splitlines()]
+    assert captured.value is last_error
+    assert payloads[0]["model_retry_decision"] == "scheduled"
+    assert payloads[1]["model_retry_decision"] == "attempts_exhausted"
+    sleep_mock.assert_called_once_with(0.5)
+    assert summary.model_call_count == 1
+    assert summary.model_attempt_count == 2
+    assert summary.model_retry_count == 1
+
+
+def test_non_retryable_status_does_not_sleep_or_make_second_attempt(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _fix_peak_call_clock(monkeypatch)
+    sleep_mock = Mock()
+    monkeypatch.setattr(model_observability, "sleep", sleep_mock)
+    request = httpx.Request("POST", "https://example.test")
+    response = httpx.Response(401, request=request)
+    original_error = APIStatusError(
+        "secret error body",
+        response=response,
+        body=None,
+    )
+    call_mock = Mock(side_effect=original_error)
+
+    with _capture_model_logs() as stream:
+        with pytest.raises(APIStatusError) as captured:
+            execute_observed_chat_completion(
+                stage=ModelCallStage.LEAD_DRAFT_GENERATION,
+                requested_model="deepseek-v4-flash",
+                call=call_mock,
+            )
+
+    payload = json.loads(stream.getvalue())
+    assert captured.value is original_error
+    assert payload["model_failure_reason_code"] == "authentication_failed"
+    assert payload["model_retry_decision"] == "non_retryable"
+    assert "secret error body" not in stream.getvalue()
+    call_mock.assert_called_once_with()
+    sleep_mock.assert_not_called()

@@ -38,7 +38,7 @@
 
 ## 当前阶段
 
-当前已建立基础项目结构、命令行文本统计脚本、FastAPI 后端服务、PostgreSQL 线索记录表、DeepSeek 大模型 API 最小接入、独立 RAG 实验闭环和受控智能数据问答闭环。Stage1 至 Stage3 均已正式验收，Stage4 正在补齐从代码到可部署交付之间的工程化能力。Stage4-U1 已建立集中配置、显式应用生命周期、进程级资源容器，以及存活/就绪健康语义；Stage4-U2 已完成 FastAPI 应用镜像、非 root 运行身份、在线/离线依赖边界、镜像内容排除和单容器正反向烟雾验证；Stage4-U3 已建立 PostgreSQL、一次性初始化任务与 API 的三服务 Compose 交付，并通过隔离首次启动、数据卷持久化、初始化失败门禁、配置源排障、三路公共问数和全量回归，已于 2026-08-26 通过用户验收。Stage4-U4 已实现请求 ID、单行 JSON 完成日志、智能问数业务结果映射和安全异常日志，并通过真实 Compose 回答/422 日志、敏感信息扫描、U1 至 U3 延迟复习和 `641 passed, 38 skipped` 全量回归，已于 2026-08-28 通过用户验收。Stage4-U5 已完成三个生产模型调用点的调用级观测、请求级 Token/成本汇总、版本化人民币价格快照和安全日志接线；自动化与真实 Compose 已验证一次调用、两次调用、线索草稿、人工加总和日志安全边界，已于 2026-08-30 通过用户验收。
+当前已建立基础项目结构、命令行文本统计脚本、FastAPI 后端服务、PostgreSQL 线索记录表、DeepSeek 大模型 API 最小接入、独立 RAG 实验闭环和受控智能数据问答闭环。Stage1 至 Stage3 均已正式验收，Stage4 正在补齐从代码到可部署交付之间的工程化能力。Stage4-U1 已建立集中配置、显式应用生命周期、进程级资源容器，以及存活/就绪健康语义；Stage4-U2 已完成 FastAPI 应用镜像、非 root 运行身份、在线/离线依赖边界、镜像内容排除和单容器正反向烟雾验证；Stage4-U3 已建立 PostgreSQL、一次性初始化任务与 API 的三服务 Compose 交付，并通过隔离首次启动、数据卷持久化、初始化失败门禁、配置源排障、三路公共问数和全量回归，已于 2026-08-26 通过用户验收。Stage4-U4 已实现请求 ID、单行 JSON 完成日志、智能问数业务结果映射和安全异常日志，并通过真实 Compose 回答/422 日志、敏感信息扫描、U1 至 U3 延迟复习和 `641 passed, 38 skipped` 全量回归，已于 2026-08-28 通过用户验收。Stage4-U5 已完成三个生产模型调用点的调用级观测、请求级 Token/成本汇总、版本化人民币价格快照和安全日志接线；自动化与真实 Compose 已验证一次调用、两次调用、线索草稿、人工加总和日志安全边界，已于 2026-08-30 通过用户验收。Stage4-U6 已关闭 SDK 黑盒重试，建立四类显式 timeout、失败分类、Retry-After/退避预算、最多两次应用尝试和逐 attempt 安全日志，并通过正常、恢复、立即停止、尝试耗尽、公共 502/503、全量回归和第二组主动复盘，已于 2026-09-03 通过用户验收。
 
 当前线索文本 AI 能力定位为“线索整理草稿”：输入脱敏线索文本，返回候选症状关键词、上下文关键词、是否建议转专业人员复核、线索摘要、内部复核提醒和业务阶段建议。AI 草稿只返回给调用方，不直接写入数据库。智能问数作为独立能力，只在固定六指标和安全视图范围内返回聚合运营结果，不读取原始私信或敏感明细。
 
@@ -383,7 +383,7 @@ docker build --progress=plain \
 
 镜像使用 `requirements-runtime.txt`，只承载当前 `app.main:app` 正式 HTTP 服务所需依赖；`requirements.txt` 继续服务本地开发、全量测试、Stage2 embedding 和离线评测。镜像默认以 `app_user` 启动 Uvicorn，不包含 `.env`、`.venv`、`.git`、测试、文档或离线数据。
 
-U2 已使用明确假配置验证单应用容器：`/health/live` 返回 200，数据库不可达时 `/health/ready` 安全返回 503，无外部依赖的 `/lead-text/stats` 返回 200，停止容器时 lifespan 完成 shutdown。U3 已在该镜像基础上补齐 PostgreSQL、一次性初始化任务、Compose 默认网络和项目专属数据卷；U4 在真实 Compose 中为每次请求返回 `X-Request-ID` 并输出一条安全 JSON 完成日志。详细构建和镜像边界见 [Stage4-U2 学习记录](docs/Stage4-U2-FastAPI应用容器化记录.md)，完整编排与验证证据见 [Stage4-U3 学习记录](docs/Stage4-U3-Compose编排、初始化与烟雾验证记录.md)，请求链与日志合同见 [Stage4-U4 学习记录](docs/Stage4-U4-请求关联与结构化日志记录.md)。
+U2 已使用明确假配置验证单应用容器：`/health/live` 返回 200，数据库不可达时 `/health/ready` 安全返回 503，无外部依赖的 `/lead-text/stats` 返回 200，停止容器时 lifespan 完成 shutdown。U3 已在该镜像基础上补齐 PostgreSQL、一次性初始化任务、Compose 默认网络和项目专属数据卷；U4 在真实 Compose 中为每次请求返回 `X-Request-ID` 并输出一条安全 JSON 完成日志；U5/U6 继续在同一请求链上加入模型调用、Token、成本、timeout、attempt 和 retry 证据。详细构建和镜像边界见 [Stage4-U2 学习记录](docs/Stage4-U2-FastAPI应用容器化记录.md)，完整编排与验证证据见 [Stage4-U3 学习记录](docs/Stage4-U3-Compose编排、初始化与烟雾验证记录.md)，请求链与日志合同见 [Stage4-U4 学习记录](docs/Stage4-U4-请求关联与结构化日志记录.md)，成本观测见 [Stage4-U5 学习记录](docs/Stage4-U5-模型调用观测、Token与成本估算记录.md)，显式可靠性合同见 [Stage4-U6 学习记录](docs/Stage4-U6-显式超时、有限重试与失败回归记录.md)。
 
 启动后可以访问：
 
@@ -545,7 +545,7 @@ set +a
 python -m pytest
 ```
 
-截至 S4-U3，明确指向 U3 隔离 PostgreSQL 和真实 reader 的项目全量结果为 `657 passed, 1 warning`。warning 是既有 Starlette/httpx 弃用提示，不影响测试通过。未载入 reader 配置时，相关集成测试会明确跳过，不会回退到高权限连接。
+截至 S4-U6，显式指向 Compose PostgreSQL 和真实 reader 的项目全量结果为 `736 passed, 3 warnings in 8.39s`。一项 warning 是既有 Starlette/httpx 弃用提示；两项来自受限 Agent 环境不能更新 `.pytest_cache`，均不影响测试通过。未载入 reader 配置时，相关集成测试会明确跳过，不会回退到高权限连接。
 
 当前测试覆盖：
 
@@ -567,6 +567,9 @@ python -m pytest
 - 数据库主键、外键、非空和受控值拒绝，以及五类数据库可写但业务语义异常的数据契约
 - SQLAlchemy Session 的主键对象、单值、一列多行和多列行结构查询
 - 安全视图字段白名单、`3/8/21` 规模、7 月人工标准指标、reader 身份和有效权限，以及基础表读取、DML、DDL 和角色创建的越权拒绝
+- 请求 ID 校验与传播、规范化路由、业务状态优先级、单行 JSON 日志和敏感字段白名单
+- 三个生产模型调用阶段的 usage 提取、Token/成本汇总、缓存计价依据和观测失败隔离
+- 显式 timeout 配置、失败分类、Retry-After/退避预算、有限 attempt、重试计数、成本完整性和安全公共 502/503
 
 自动化测试不真实调用 DeepSeek API，只覆盖本项目可控的 Prompt、合同、编排、比较和解析校验逻辑，避免测试结果受网络、余额、模型版本和输出波动影响。显式运行真实 probe 或 U11 批量评测时才会读取本地模型配置并调用 DeepSeek，真实输出单独保存且不冒充稳定单元测试。
 
@@ -748,6 +751,7 @@ docs/Stage4-U2-FastAPI应用容器化记录.md Dockerfile、依赖拆分、镜�
 docs/Stage4-U3-Compose编排、初始化与烟雾验证记录.md 三服务编排、隔离数据卷、初始化门禁和烟雾验证（已验收）
 docs/Stage4-U4-请求关联与结构化日志记录.md 请求 ID、ASGI 请求链、业务状态、安全日志和真实 Compose 证据（已验收）
 docs/Stage4-U5-模型调用观测、Token与成本估算记录.md 调用级观测、请求汇总、价格快照和真实 Compose 证据（已验收）
+docs/Stage4-U6-显式超时、有限重试与失败回归记录.md 显式 timeout、失败分类、应用重试、attempt 日志和公共失败回归（已验收）
 scripts/compose-local                  固定项目名与配置源的本地 Compose 入口
 scripts/smoke-compose                  live、ready 和三路公共问数烟雾验证
 tests/                                  测试代码
@@ -762,7 +766,7 @@ requirements-runtime.txt                FastAPI 正式应用镜像运行依赖
 
 Stage3 的十二个 Unit、总复习和阶段级正式验收均已完成。验收基线包含 `POST /analytics/questions`、30 条冻结人工标准、最终双轨评测报告和带 reader 全量回归 `623 passed, 1 warning`；U10 `v0` 继续保持只读人工基准，不进入生产请求主链。
 
-Stage4-U1 至 U5 已正式验收。第一组“可部署与可重复启动”学习与工程目标成立；第二组已完成请求关联、结构化日志、模型调用观测、Token 与成本估算，下一步按既定范围进入显式超时与有限重试。CI 和演示交付保留在第三组。Redis、队列、SSE、应用限流、Kubernetes 和公网发布不属于当前 Stage4 实现范围。
+Stage4-U1 至 U6 已正式验收。第一组“可部署与可重复启动”和第二组“可观测与可靠性”的学习、工程验证与主动复盘均已完成；当前进入第三组前的 Git 收束，后续只保留 U7 CI 质量门禁、U8 演示交付与阶段总复习。Redis、队列、SSE、应用限流、Kubernetes 和公网发布不属于当前 Stage4 实现范围。
 
 Stage3 不默认扩展 Stage2 RAG。只有后续出现结构化指标配置难以承载的业务知识，并且评测证明检索带来增量时，才重新评估 RAG 接入。
 

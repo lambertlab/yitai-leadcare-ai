@@ -25,6 +25,42 @@ class AppSettings(BaseSettings):
         default="deepseek-v4-flash",
         validation_alias="DEEPSEEK_MODEL",
     )
+    deepseek_connect_timeout_seconds: float = Field(
+        default=5.0,
+        gt=0,
+        validation_alias="DEEPSEEK_CONNECT_TIMEOUT_SECONDS",
+    )
+    deepseek_read_timeout_seconds: float = Field(
+        default=30.0,
+        gt=0,
+        validation_alias="DEEPSEEK_READ_TIMEOUT_SECONDS",
+    )
+    deepseek_write_timeout_seconds: float = Field(
+        default=10.0,
+        gt=0,
+        validation_alias="DEEPSEEK_WRITE_TIMEOUT_SECONDS",
+    )
+    deepseek_pool_timeout_seconds: float = Field(
+        default=5.0,
+        gt=0,
+        validation_alias="DEEPSEEK_POOL_TIMEOUT_SECONDS",
+    )
+    deepseek_max_attempts: int = Field(
+        default=2,
+        ge=1,
+        le=2,
+        validation_alias="DEEPSEEK_MAX_ATTEMPTS",
+    )
+    deepseek_retry_base_delay_seconds: float = Field(
+        default=0.5,
+        ge=0,
+        validation_alias="DEEPSEEK_RETRY_BASE_DELAY_SECONDS",
+    )
+    deepseek_retry_max_delay_seconds: float = Field(
+        default=5.0,
+        ge=0,
+        validation_alias="DEEPSEEK_RETRY_MAX_DELAY_SECONDS",
+    )
 
     model_config = SettingsConfigDict(
         # 从仓库根目录 .env 读取
@@ -101,6 +137,13 @@ class AppSettings(BaseSettings):
         analytics_reader_database_url = make_url(self.analytics_reader_database_url.get_secret_value())
         if database_url.database != analytics_reader_database_url.database:
             raise ValueError("两个数据库 URL 指向的数据库名必须相同")
+        if (
+            self.deepseek_retry_max_delay_seconds
+            < self.deepseek_retry_base_delay_seconds
+        ):
+            raise ValueError(
+                "DEEPSEEK_RETRY_MAX_DELAY_SECONDS 不能小于基础退避"
+            )
         return self
 
 
