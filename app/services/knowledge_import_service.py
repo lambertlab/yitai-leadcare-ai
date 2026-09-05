@@ -1,6 +1,6 @@
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from sentence_transformers import SentenceTransformer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -9,6 +9,9 @@ from app.services.knowledge_chunk_service import (
     parse_knowledge_chunks,
     KnowledgeChunkData,
 )
+
+if TYPE_CHECKING:
+    from sentence_transformers import SentenceTransformer
 
 
 @dataclass(frozen=True)
@@ -21,10 +24,11 @@ class KnowledgeSyncResult:
 
 def sync_knowledge_chunks(
     source_file: str,
-    embedding_model: SentenceTransformer,
+    embedding_model: "SentenceTransformer",
     embedding_model_name: str,
     db_session: Session,
 ) -> KnowledgeSyncResult:
+    """使用传入的 embedding 模型同步已审核资料及知识块生命周期。"""
     try:
         # 将已审核资料解析成 KnowledgeChunkData
         chunk_data_list = parse_knowledge_chunks(source_file)

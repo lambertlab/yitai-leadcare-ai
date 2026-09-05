@@ -1,0 +1,72 @@
+name: Yitai 项目质量检查
+
+on:
+  push:
+    branches:
+      - dev
+  pull_request:
+    branches:
+      - dev
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: 质量检查与镜像构建
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    services:
+      db:
+        image: pgvector/pgvector:0.8.5-pg16-trixie
+        env:
+          # 公开的临时测试凭据，不得复用到真实环境。
+          POSTGRES_USER: yitai
+          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_DB: yitai_leadcare_ci
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -p 5432 -U yitai -d yitai_leadcare_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+          --health-start-period 10s
+
+    env:
+      DATABASE_URL: "postgresql+psycopg://yitai:ci_test_password@127.0.0.1:5432/yitai_leadcare_ci"
+      ANALYTICS_READER_DATABASE_URL: "postgresql+psycopg://yitai_analytics_reader:ci_reader_password@127.0.0.1:5432/yitai_leadcare_ci"
+      # 模型响应由测试替身提供；假 Key 本身不会开启模拟模式。
+      DEEPSEEK_API_KEY: "ci-not-a-real-key"
+      DEEPSEEK_BASE_URL: "http://127.0.0.1:1"
+      DEEPSEEK_MODEL: "deepseek-v4-flash"
+
+    steps:
+      - name: 检出项目代码
+        uses: actions/checkout@v7
+
+      - name: 准备 Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: |
+            requirements-ci.txt
+            requirements-runtime.txt
+
+      - name: 确认 Python 版本
+        run: python --version
+
+      - name: 安装 CI 依赖
+        run: python -m pip install -r requirements-ci.txt
+
+      - name: 初始化临时测试数据库
+        run: python -m app.db.bootstrap
+
+      - name: 运行统一质量检查
+        run: scripts/quality
+
+      - name: 构建生产运行镜像
+        run: docker build --tag yitai-leadcare-ai:ci .

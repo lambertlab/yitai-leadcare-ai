@@ -1,10 +1,9 @@
 import os
 import time
 from dataclasses import dataclass
-from typing import Callable
+from typing import TYPE_CHECKING, Callable
 
 from openai import OpenAI
-from sentence_transformers import SentenceTransformer
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
@@ -23,6 +22,9 @@ from app.services.rag_citation_service import (
     build_rag_citation_lead_ai_draft_messages,
     parse_and_validate_rag_lead_ai_draft,
 )
+
+if TYPE_CHECKING:
+    from sentence_transformers import SentenceTransformer
 
 
 EMBEDDING_MODEL_NAME = "BAAI/bge-small-zh-v1.5"
@@ -147,7 +149,7 @@ def call_deepseek_and_parse(
 
 def run_comparison_case(
     case: ComparisonCase,
-    embedding_model: SentenceTransformer,
+    embedding_model: "SentenceTransformer",
     db_session: Session,
     deepseek_client: OpenAI,
 ) -> ComparisonObservation:
@@ -283,6 +285,9 @@ def print_comparison_observation(
 
 def main() -> None:
     """运行 U13 四类代表案例的固定 Prompt 与带门槛 RAG 回归。"""
+    # 只有实际运行离线实验时才导入真实模型库。
+    from sentence_transformers import SentenceTransformer
+
     print("=" * 80)
     print("Stage2-U13 资料不足门槛 RAG 回归")
     print(f"Embedding 模型：{EMBEDDING_MODEL_NAME}")

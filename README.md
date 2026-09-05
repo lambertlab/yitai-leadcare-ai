@@ -536,7 +536,7 @@ GET /lead-records?need_professional_follow_up=false
 
 当前项目已补充 pytest 自动化测试，用于固定核心逻辑和接口边界。
 
-运行包含 reader 权限集成测试的全部测试前，需要先将本地 `.env` 载入当前终端：
+测试可能写入或清理数据，只能连接隔离的合成数据测试库，不应对个人或业务数据直接执行。运行包含 reader 权限集成测试的全部测试前，先确认本地 `.env` 中两条数据库连接都指向已初始化的测试库，再载入当前终端：
 
 ```bash
 set -a
@@ -546,6 +546,107 @@ python -m pytest
 ```
 
 截至 S4-U6，显式指向 Compose PostgreSQL 和真实 reader 的项目全量结果为 `736 passed, 3 warnings in 8.39s`。一项 warning 是既有 Starlette/httpx 弃用提示；两项来自受限 Agent 环境不能更新 `.pytest_cache`，均不影响测试通过。未载入 reader 配置时，相关集成测试会明确跳过，不会回退到高权限连接。
+
+### U7 统一质量入口（实施中）
+
+已建立 `scripts/quality`，按顺序检查 Shell 语法、Compose 静态配置、Python 编译和全量 pytest。它是“检查已经准备好的测试环境”，不是从零启动环境。以下是当前学习机器的手动操作路径。2026-09-04 用户首次执行发现一条配置测试的环境隔离问题；修复后，Agent 在同一专用测试库完整重跑通过。2026-09-05 又在只安装 `requirements-ci.txt`、不含三项重型模型包的临时 Python 3.12 环境重新初始化并完整通过；真实 GitHub Actions 仍待验证。
+
+#### 第一次运行：准备专用数据库
+
+前置：Docker Desktop 已启动；日常手动操作使用已有的 Python 3.12 开发虚拟环境。所有命令在同一个终端中逐段执行；某步报错时先停止，不继续执行下一步。精简依赖的临时环境验证已经由 U7 单独完成，不要求每次本地检查都重建虚拟环境。
+
+1. 进入项目并激活虚拟环境：
+
+   ```bash
+   cd /Users/lambertlab/Documents/Projects/YiTaiMedic/yitai-leadcare-ai
+   source .venv/bin/activate
+   python --version
+   ```
+
+   应为 Python 3.12.x；本机当前只读核查为 3.12.13。激活后，quality 中的 python 使用这个虚拟环境，不会自动安装依赖。
+
+2. 首次创建专用测试数据库容器和独立命名卷：
+
+   ```bash
+   docker run -d \
+     --name yitai-u7-quality-db \
+     --publish 127.0.0.1:35432:5432 \
+     --mount type=volume,src=yitai-u7-quality-data,dst=/var/lib/postgresql/data \
+     --env POSTGRES_USER=yitai \
+     --env POSTGRES_PASSWORD=ci_test_password \
+     --env POSTGRES_DB=yitai_leadcare_ci \
+     --health-cmd "pg_isready -h 127.0.0.1 -p 5432 -U yitai -d yitai_leadcare_ci" \
+     --health-interval 5s \
+     --health-timeout 5s \
+     --health-retries 10 \
+     --health-start-period 10s \
+     pgvector/pgvector:0.8.5-pg16-trixie
+   ```
+
+   - 这是一个完整命令，反斜杠用于续行；-d 表示后台运行。只运行数据库，不构建或启动 API。
+   - --env 给数据库镜像的启动初始化逻辑传参，与前面学过的 services.db.env 作用相同。
+   - Mac 上的 Python 通过 127.0.0.1:35432 访问容器内 5432；端口只绑定本机。
+   - --mount 把专用命名卷 yitai-u7-quality-data 挂到 PostgreSQL 数据目录，不使用已有业务卷。
+   - 这些是公开测试凭据，不是真实密码。2026-09-04 只读预检未发现该容器/卷，也未发现 35432 监听，所需镜像已在本机；这是当时快照，不保证未来一直空闲。若提示同名容器或端口冲突，先停止并核查，不删旧资源、不直接改数据库密码。
+
+3. 查看数据库状态：
+
+   ```bash
+   docker ps -a --filter name=yitai-u7-quality-db
+   ```
+
+   等 STATUS 出现 `(healthy)` 再继续；`health: starting` 表示还在启动，可稍后重查。`unhealthy` 或 `Exited` 时不要继续初始化，先查看：
+
+   ```bash
+   docker logs --tail=60 yitai-u7-quality-db
+   ```
+
+#### 提供配置、初始化、运行检查
+
+4. 在刚才同一个终端中，显式提供测试配置，不 source 个人 .env：
+
+   ```bash
+   export DATABASE_URL='postgresql+psycopg://yitai:ci_test_password@127.0.0.1:35432/yitai_leadcare_ci'
+   export ANALYTICS_READER_DATABASE_URL='postgresql+psycopg://yitai_analytics_reader:ci_reader_password@127.0.0.1:35432/yitai_leadcare_ci'
+   export DEEPSEEK_API_KEY='ci-not-a-real-key'
+   export DEEPSEEK_BASE_URL='http://127.0.0.1:1'
+   export DEEPSEEK_MODEL='deepseek-v4-flash'
+   ```
+
+   export 使随后启动的 Python/quality 子进程读到这些值；不会把它们写进 .env。两条数据库 URL 都使用 Mac 的映射端口 35432，不是容器内端口 5432。关闭终端后，下次需重新设置。模型响应仍来自测试替身，不来自假 Key。
+
+5. 初始化专用测试库：
+
+   ```bash
+   python -m app.db.bootstrap
+   ```
+
+   预期输出包含 database bootstrap completed，以及内容/线索/事件 3/8/21、安全 reader 与 Schema 摘要。它在 Mac 上执行 Python，通过 35432 连接专用数据库；会创建表、合成数据和 reader，不是只读命令。报错就停下排查，不能把初始化失败跳过去。
+
+6. 运行质量入口；命令结束后紧接着查看退出码：
+
+   ```bash
+   scripts/quality
+   echo $?
+   ```
+
+   直接执行脚本，不要 source scripts/quality，也不要用 python 执行这个 Shell 文件。应依次看到 [1/4] Shell、[2/4] Compose、[3/4] Python、[4/4] pytest；出现阶段标题不等于该阶段已经通过。成功时最后应为测试通过摘要且退出码 0，非零表示失败。echo $? 必须紧接质量命令，否则可能读到其他命令的退出码。
+
+   当前全量基线为 761 条，实际数量随测试改动更新。出现 failed、errors 或 skips 时先保留摘要；尤其不能把 reader 被跳过当作完整通过。失败时优先提供最后出现的阶段标题、第一处具体错误和末尾摘要，不粘贴真实密钥或个人配置。
+
+quality 内部为 Compose config 提供的 15432 等值只用于静态解析，不会监听端口，也不是 pytest 的数据库地址；pytest 使用上面导出的 35432 URL。脚本不启动/初始化数据库、不接受筛选参数；它只检查必需变量非空，不能自动判断是否误连业务库。
+
+#### 用完与下次复用
+
+用完只停止专用测试容器，保留数据；不删除容器或数据卷：
+
+```bash
+docker stop yitai-u7-quality-db
+```
+
+下次若此容器仍存在，使用 `docker start yitai-u7-quality-db`，不要重复 docker run；随后确认 healthy，重新激活虚拟环境并 export 五个变量，再执行 bootstrap 和 quality。如果已经在运行则不必再次启动；若容器不存在则先核查数据卷状态，不盲目重建或复用不明数据。
+
+截至 2026-09-05，已有开发环境的完整 scripts/quality 为 `761 passed, 1 warning in 22.15s`；随后只安装 `requirements-ci.txt` 的临时 Python 3.12 环境重新 bootstrap 并得到 `761 passed, 1 warning in 20.14s`。两次退出码均为 0、无跳过、未真实调用模型；临时环境确认不含 Sentence Transformers、Torch 或 Transformers，验证后已删除。用户首次结果为 757 passed、1 failed；原因是默认值测试误读外部模型地址，修复仅局限配置测试并新增 3 条回归。不要为通过测试而取消假模型地址、修改个人 .env 或重建容器。既有 Starlette/httpx 弃用警告仍在；真实 GitHub Actions 仍待验证。代码职责、失败修复和证据边界见 [U7 学习笔记](docs/Stage4-U7-本地质量入口与GitHubCI记录.md#618-统一质量入口同一合同本地与-ci-共用)。
 
 当前测试覆盖：
 
@@ -752,11 +853,14 @@ docs/Stage4-U3-Compose编排、初始化与烟雾验证记录.md 三服务编排
 docs/Stage4-U4-请求关联与结构化日志记录.md 请求 ID、ASGI 请求链、业务状态、安全日志和真实 Compose 证据（已验收）
 docs/Stage4-U5-模型调用观测、Token与成本估算记录.md 调用级观测、请求汇总、价格快照和真实 Compose 证据（已验收）
 docs/Stage4-U6-显式超时、有限重试与失败回归记录.md 显式 timeout、失败分类、应用重试、attempt 日志和公共失败回归（已验收）
+docs/Stage4-U7-本地质量入口与GitHubCI记录.md 质量入口、依赖边界与七步 Workflow（本机开发/干净环境通过，远程待验证）
 scripts/compose-local                  固定项目名与配置源的本地 Compose 入口
 scripts/smoke-compose                  live、ready 和三路公共问数烟雾验证
+scripts/quality                        统一静态检查与全量 pytest，调用者先准备测试库
 tests/                                  测试代码
 requirements.txt                        Python 依赖记录
 requirements-runtime.txt                FastAPI 正式应用镜像运行依赖
+requirements-ci.txt                     复用 runtime 的 CI 测试依赖，不含真实模型栈
 .env.example                            环境变量示例
 ```
 
@@ -766,7 +870,7 @@ requirements-runtime.txt                FastAPI 正式应用镜像运行依赖
 
 Stage3 的十二个 Unit、总复习和阶段级正式验收均已完成。验收基线包含 `POST /analytics/questions`、30 条冻结人工标准、最终双轨评测报告和带 reader 全量回归 `623 passed, 1 warning`；U10 `v0` 继续保持只读人工基准，不进入生产请求主链。
 
-Stage4-U1 至 U6 已正式验收。第一组“可部署与可重复启动”和第二组“可观测与可靠性”的学习、工程验证与主动复盘均已完成；当前进入第三组前的 Git 收束，后续只保留 U7 CI 质量门禁、U8 演示交付与阶段总复习。Redis、队列、SSE、应用限流、Kubernetes 和公网发布不属于当前 Stage4 实现范围。
+Stage4-U1 至 U6 已正式验收并完成 Git 收束。第一组“可部署与可重复启动”和第二组“可观测与可靠性”的学习、工程验证与主动复盘均已完成；U7 已建立 CI 依赖清单、调整三处模型导入边界、实现统一质量入口和七步 Workflow，处于[分步实施与验证](docs/Stage4-U7-本地质量入口与GitHubCI记录.md)中。本机专用测试库上的开发环境与精简干净环境完整质量检查均已通过（761 条），本地生产镜像也已构建；真实 GitHub Actions 运行尚待完成。后续为 U8 演示交付与阶段总复习。Redis、队列、SSE、应用限流、Kubernetes 和公网发布不属于当前 Stage4 实现范围。
 
 Stage3 不默认扩展 Stage2 RAG。只有后续出现结构化指标配置难以承载的业务知识，并且评测证明检索带来增量时，才重新评估 RAG 接入。
 

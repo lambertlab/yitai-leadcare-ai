@@ -1,0 +1,15 @@
+# CI 复用正式应用运行依赖，不复制维护第二套相同版本。
+-r requirements-runtime.txt
+
+# 测试入口与 Fake embedding 测试实际使用的数值运算依赖。
+pytest==8.4.2
+numpy==2.5.1
+
+# pytest 在 Python 3.12 / Linux 环境中的必要传递依赖。
+iniconfig==2.3.0
+packaging==26.2
+pluggy==1.6.0
+Pygments==2.20.0
+
+# 不安装 Torch、Transformers 或 Sentence Transformers；不下载真实模型。
+# 导入边界已配套调整；2026-09-05 干净 Python 3.12 环境全量验证通过。

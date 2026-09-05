@@ -1,10 +1,13 @@
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from sentence_transformers import SentenceTransformer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.knowledge_chunk import KnowledgeChunk
+
+if TYPE_CHECKING:
+    from sentence_transformers import SentenceTransformer
 
 
 @dataclass(frozen=True)
@@ -21,7 +24,7 @@ class KnowledgeRetrievalResult:
 def retrieve_knowledge_chunks(
     query_text: str,
     top_k: int,
-    embedding_model: SentenceTransformer,
+    embedding_model: "SentenceTransformer",
     embedding_model_name: str,
     db_session: Session,
     max_cosine_distance: float | None = None,

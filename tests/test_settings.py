@@ -1,4 +1,5 @@
 from copy import deepcopy
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -15,10 +16,25 @@ VALID_SETTINGS_INPUT = {
 }
 
 
+@pytest.fixture(autouse=True)
+def isolate_settings_sources(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """隔离本文件各测试的外部配置，结束后由 monkeypatch 恢复环境与目录。"""
+    for field_name, field in AppSettings.model_fields.items():
+        monkeypatch.delenv(field_name, raising=False)
+        if isinstance(field.validation_alias, str):
+            monkeypatch.delenv(field.validation_alias, raising=False)
+    # get_settings() 仍走真实配置加载，但不能读取开发者的个人 .env。
+    monkeypatch.chdir(tmp_path)
+
+
 def _build_settings(**overrides: str) -> AppSettings:
+    """用显式测试输入构造配置，不读取 dotenv；环境变量由测试自行控制。"""
     values = deepcopy(VALID_SETTINGS_INPUT)
     values.update(overrides)
-    return AppSettings(**values)
+    return AppSettings(_env_file=None, **values)
 
 
 def test_valid_settings_apply_defaults_and_keep_secrets_masked() -> None:
@@ -35,6 +51,49 @@ def test_valid_settings_apply_defaults_and_keep_secrets_masked() -> None:
     assert settings.deepseek_retry_max_delay_seconds == 5
     assert str(settings.database_url) == "**********"
     assert settings.database_url.get_secret_value() == VALID_SETTINGS_INPUT["database_url"]
+
+
+def test_settings_defaults_do_not_read_dotenv(tmp_path: Path) -> None:
+    """即使当前目录存在 dotenv，测试构造入口也应保留代码默认值。"""
+    (tmp_path / ".env").write_text(
+        "DEEPSEEK_BASE_URL=http://127.0.0.1:2\n"
+        "DEEPSEEK_MODEL=model-from-dotenv\n",
+        encoding="utf-8",
+    )
+
+    settings = _build_settings()
+
+    assert str(settings.deepseek_base_url) == "https://api.deepseek.com/"
+    assert settings.deepseek_model == "deepseek-v4-flash"
+
+
+def test_explicit_environment_still_overrides_defaults(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """关闭 dotenv 不等于关闭环境读取；测试主动设置的环境仍优先于默认值。"""
+    monkeypatch.setenv("DEEPSEEK_BASE_URL", "http://127.0.0.1:1")
+    monkeypatch.setenv("DEEPSEEK_MODEL", "model-from-environment")
+
+    settings = _build_settings()
+
+    assert str(settings.deepseek_base_url) == "http://127.0.0.1:1/"
+    assert settings.deepseek_model == "model-from-environment"
+
+
+def test_constructor_values_override_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """保留显式构造参数高于环境变量的真实配置优先级。"""
+    monkeypatch.setenv("DEEPSEEK_BASE_URL", "http://127.0.0.1:1")
+    monkeypatch.setenv("DEEPSEEK_MODEL", "model-from-environment")
+
+    settings = _build_settings(
+        deepseek_base_url="http://127.0.0.1:2",
+        deepseek_model="model-from-constructor",
+    )
+
+    assert str(settings.deepseek_base_url) == "http://127.0.0.1:2/"
+    assert settings.deepseek_model == "model-from-constructor"
 
 
 @pytest.mark.parametrize(

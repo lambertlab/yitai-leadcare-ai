@@ -1,0 +1,56 @@
+#!/bin/sh
+# 统一检查入口；调用者须先准备隔离测试库，pytest 会写入测试数据。
+
+set -eu
+
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+project_root=$(dirname -- "$script_dir")
+cd "$project_root"
+
+if [ "$#" -ne 0 ]; then
+    echo "用法：scripts/quality（固定全量检查，不接收测试筛选参数）" >&2
+    exit 2
+fi
+
+# 不自动载入个人配置，也不在缺少 reader 时接受部分测试跳过。
+: "${DATABASE_URL:?请显式提供隔离测试库 DATABASE_URL}"
+: "${ANALYTICS_READER_DATABASE_URL:?请显式提供测试库 ANALYTICS_READER_DATABASE_URL}"
+: "${DEEPSEEK_API_KEY:?请显式提供测试假 DEEPSEEK_API_KEY}"
+: "${DEEPSEEK_BASE_URL:?请显式提供非真实平台的 DEEPSEEK_BASE_URL}"
+: "${DEEPSEEK_MODEL:?请显式提供测试 DEEPSEEK_MODEL}"
+
+# 不让终端遗留的 pytest 筛选参数悄悄缩小全量检查范围。
+unset PYTEST_ADDOPTS
+
+echo "注意：仅对已初始化的隔离测试数据库运行；本脚本不会启动或初始化数据库。"
+echo "[1/4] Shell 语法检查"
+sh -n scripts/quality
+sh -n scripts/compose-local
+
+echo "[2/4] Compose 静态配置检查"
+(
+    # 这些值仅用于配置解析；子进程环境不覆盖随后 pytest 的连接配置。
+    export POSTGRES_USER=yitai
+    export POSTGRES_PASSWORD=quality_config_password
+    export POSTGRES_DB=yitai_quality_config
+    export ANALYTICS_READER_PASSWORD=quality_config_reader_password
+    export DEEPSEEK_API_KEY=quality-config-not-a-real-key
+    export POSTGRES_HOST_PORT=15432
+    export API_HOST_PORT=18000
+    export DEEPSEEK_CONNECT_TIMEOUT_SECONDS=5
+    export DEEPSEEK_READ_TIMEOUT_SECONDS=30
+    export DEEPSEEK_WRITE_TIMEOUT_SECONDS=10
+    export DEEPSEEK_POOL_TIMEOUT_SECONDS=5
+    export DEEPSEEK_MAX_ATTEMPTS=2
+    export DEEPSEEK_RETRY_BASE_DELAY_SECONDS=0.5
+    export DEEPSEEK_RETRY_MAX_DELAY_SECONDS=5
+    docker compose --env-file /dev/null -p yitai-quality -f compose.yaml config --quiet
+)
+
+echo "[3/4] Python 编译检查"
+python -m compileall -q -f app tests
+# smoke-compose 没有 .py 后缀，显式编译，不执行其中的真实模型请求。
+python -m py_compile scripts/smoke-compose
+
+echo "[4/4] pytest 全量测试"
+exec python -m pytest -q -ra -p no:cacheprovider tests
